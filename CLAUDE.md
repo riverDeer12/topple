@@ -31,6 +31,7 @@ Igra i početna stranica su na četiri jezika (hrvatski zadani, engleski, talija
 - `tools/package-portal.js` — pakira web igru za portale (CrazyGames, itch.io): `index.html` = igra, `TOPPLE_PORTAL` u `config.js`; u `igra.html` `PORTAL`/`CG` (CrazyGames SDK v3: reklama s nagradom, gameplay događaji; bez vanjskih poveznica, dijeljenja, Google prijave, Plusa, service workera). Server pušta domene portala (`PORTAL_ORIGIN`). Zipovi iz workflowa `.github/workflows/portals.yml`, upute u `docs/PORTALS.md`.
 - `.github/workflows/store-status.yml` — svako jutro (`.github/scripts/store-status.js`, samo čitanje, tajne `ASC_*` i `PLAY_SERVICE_ACCOUNT_JSON`) zapisuje stanje u App Storeu, TestFlightu i na Google Playu u `store-status.json` na grani `store-status`; iz nje dashboard projekata čita što je živo, na pregledu i u testiranju.
 - `docs/DESIGN.md` — dizajn igre i plan.
+- `docs/social/` — društvene mreže: upute i svi tekstovi za profile i objave (`README.md`, može se zalijepiti Claudeu s pristupom pregledniku), plan objava (`plan-objava.csv`, videi na Google Driveu vlasnika), naslovna slika za Facebook.
 
 ## Pravila igre (izvor istine je `web/core.js`)
 

@@ -5,20 +5,21 @@
 - **Projekt:** Topple
 - **Klijent:** Vlastiti proizvod
 - **Status:** Aktivan
-- **Verzija:** iOS 1.5 (1.6 na pregledu) · Android 1.0 (206) · web, itch.io
-- **Zadnje ažurirano:** 2026-11-26
+- **Verzija:** iOS 1.6 · Android 1.0 (206) · web, itch.io
+- **Zadnje ažurirano:** 2026-11-30
 
 ## Zadnje isporučeno
+- 2026-11-30 Društvene mreže: upute i tekstovi za profile, plan 21 objave (4. 12. – 3. 1.), naslovna slika za Facebook (docs/social)
 - 2026-11-26 Skripta za promo videe (tools/make-video.js) i 8 videa za društvene mreže, plan objava za 4 tjedna
 - 2026-11-26 Lakši kraj 1. poglavlja (razine 9↔21 i 10↔24), molba za ocjenu u trgovini (iOS, Android), kvadratići u podijeljenom rezultatu; Android build 206
 - 2026-11-26 Administracija: igrači i reklame po platformi, ukupno igralo, svi registrirani igrači
 - 2026-11-25 Poziv Android testerima vodi u Google Grupu topple-testers-rdd; Android build 197
 - 2026-11-24 Popravak: ponovni ili dvostruki dodir žarulje više ne troši dodatni savjet
-- 2026-11-24 Dnevni workflow „Store status”: stanje u App Storeu i na Google Playu zapisuje u store-status.json (grana store-status) za dashboard
 
 ## Čeka
-- iOS 1.6 (133) na Appleovom pregledu; molba za ocjenu ide u 1.7.
+- iOS 1.7 s molbom za ocjenu: napraviti build kad vlasnik odluči.
 - Android: skupiti barem 12 testera koji ostanu u zatvorenom testiranju 14 dana zaredom, zatim Apply for production (vlasnik).
+- Društvene mreže: otvoriti profile za Topple (Facebook, Instagram, TikTok, YouTube) i brend u Metricoolu, zatim zakazati objave iz docs/social (vlasnik).
 - CrazyGames odbio igru, ponovna prijava kasnije.
 
 ## Klijent
