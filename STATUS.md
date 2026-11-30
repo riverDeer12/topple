@@ -9,7 +9,7 @@
 - **Zadnje ažurirano:** 2026-11-30
 
 ## Zadnje isporučeno
-- 2026-11-30 Otvoreni profili: Facebook stranica (facebook.com/topplegame, prva objava prikvačena), Instagram @topplegame (poslovni, povezan sa stranicom), TikTok @topple.game, YouTube @ToppleGame; banner za YouTube (docs/social); brend Topple u Metricoolu sa sve četiri mreže
+- 2026-11-30 Otvoreni profili: Facebook stranica (facebook.com/topplegame, prva objava prikvačena), Instagram @topplegame (poslovni, povezan sa stranicom), TikTok @topple.game, YouTube @ToppleGame; banner za YouTube (docs/social); brend Topple u Metricoolu sa sve četiri mreže, zakazano 18 objava (4. – 29. 12.)
 - 2026-11-30 Društvene mreže: upute i tekstovi za profile, plan 21 objave (4. 12. – 3. 1.), naslovna slika za Facebook (docs/social)
 - 2026-11-26 Skripta za promo videe (tools/make-video.js) i 8 videa za društvene mreže, plan objava za 4 tjedna
 - 2026-11-26 Lakši kraj 1. poglavlja (razine 9↔21 i 10↔24), molba za ocjenu u trgovini (iOS, Android), kvadratići u podijeljenom rezultatu; Android build 206
@@ -19,7 +19,7 @@
 ## Čeka
 - iOS 1.7 s molbom za ocjenu: napraviti build kad vlasnik odluči.
 - Android: skupiti barem 12 testera koji ostanu u zatvorenom testiranju 14 dana zaredom, zatim Apply for production (vlasnik).
-- Društvene mreže: poveznica na igru u Instagram profilu (samo u aplikaciji) i na TikToku (traži poslovni račun); zakazati objave iz docs/social u Metricoolu (brend Topple).
+- Društvene mreže: poveznica na igru u Instagram profilu (samo u aplikaciji) i na TikToku (traži poslovni račun); objave samo za Threads/X (13. 12., 27. 12., 3. 1.) nisu zakazane jer Threads i X nisu povezani.
 - CrazyGames odbio igru, ponovna prijava kasnije.
 
 ## Klijent
