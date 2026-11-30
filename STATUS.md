@@ -19,7 +19,7 @@
 ## Čeka
 - iOS 1.7 s molbom za ocjenu: napraviti build kad vlasnik odluči.
 - Android: skupiti barem 12 testera koji ostanu u zatvorenom testiranju 14 dana zaredom, zatim Apply for production (vlasnik).
-- Društvene mreže: poveznica na igru u Instagram profilu (samo u aplikaciji) i na TikToku (traži poslovni račun); X nije u Metricoolu (plaćeni dodatak), objave idu zakazanim zadacima: aplikacija Claude i Chrome moraju biti otvoreni, X prijavljen kao @topplegame.
+- Društvene mreže: poveznica na igru u Instagram profilu (samo u aplikaciji); TikTok ima adresu igre u opisu kao tekst, prelazak na poslovni račun (klikabilna poveznica) TikTok zasad ne dopušta; X nije u Metricoolu (plaćeni dodatak), objave idu zakazanim zadacima: aplikacija Claude i Chrome moraju biti otvoreni, X prijavljen kao @topplegame.
 - CrazyGames odbio igru, ponovna prijava kasnije.
 
 ## Klijent
