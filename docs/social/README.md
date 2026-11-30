@@ -17,7 +17,7 @@
 - Kontakt: info@rdd.software (RDD Software).
 
 ## Materijali
-U repozitoriju: `docs/social/plan-objava.csv` (plan), `naslovna-facebook.png` (izvor `naslovna-facebook.html`), logo `android/store/icon-512.png`; videi se rade s `npm run video` (`tools/make-video.js`).
+U repozitoriju: `docs/social/plan-objava.csv` (plan), `naslovna-facebook.png` (izvor `naslovna-facebook.html`), banner za YouTube `naslovna-youtube.png` (2560×1440, izvor `naslovna-youtube.html`), logo `android/store/icon-512.png`; videi se rade s `npm run video` (`tools/make-video.js`).
 
 Google Drive, javno „svi s poveznicom”:
 Mapa: https://drive.google.com/drive/folders/15hV8RUyf7lvgMFTNuo8sKjnrLhZcWdji
@@ -59,7 +59,7 @@ Pozdrav! 👋 Ovo je Topple, klizna slagalica s gravitacijom: pomakneš blok, sv
 - Bio: `Gravity sliding puzzle 🧱 120 levels + daily puzzle. Free!` · poveznica `https://topple.rdd.software` (ako je TikTok dopusti).
 
 ## 4. YouTube
-- Kanal `Topple` (može kao kanal robne marke), profilna: logo, banner: naslovna slika.
+- Kanal `Topple` (može kao kanal robne marke), profilna: logo, banner: `naslovna-youtube.png` (sav sadržaj u središnjem pojasu koji se vidi na svim uređajima).
 - Opis kanala: `Topple – a gravity sliding puzzle. 120 levels, a daily puzzle and a leaderboard. Free on the web and the App Store: https://topple.rdd.software`
 
 ## 5. Metricool
