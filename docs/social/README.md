@@ -17,7 +17,7 @@
 - Kontakt: info@rdd.software (RDD Software).
 
 ## Materijali
-U repozitoriju: `docs/social/plan-objava.csv` (plan), `naslovna-facebook.png` (izvor `naslovna-facebook.html`), banner za YouTube `naslovna-youtube.png` (2560×1440, izvor `naslovna-youtube.html`), logo `android/store/icon-512.png`; videi se rade s `npm run video` (`tools/make-video.js`).
+U repozitoriju: `docs/social/plan-objava.csv` (plan), `naslovna-facebook.png` (izvor `naslovna-facebook.html`), banner za YouTube `naslovna-youtube.png` (2560×1440, izvor `naslovna-youtube.html`), naslovna za X `naslovna-x.png` (1500×500, izvor `naslovna-x.html`), logo `android/store/icon-512.png`; videi se rade s `npm run video` (`tools/make-video.js`).
 
 Google Drive, javno „svi s poveznicom”:
 Mapa: https://drive.google.com/drive/folders/15hV8RUyf7lvgMFTNuo8sKjnrLhZcWdji
