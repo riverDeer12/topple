@@ -61,8 +61,8 @@ UGODNO IGRANJE
 
 Može se igrati i bez računa, kao gost.
 
-**Što je novo (1.6):**
-Igra odmah počinje vođenom prvom razinom, bez obrasca za prijavu. Kad zapneš, igra te podsjeti na savjet, a ponovni dodir žarulje više ne troši savjet. Uputa na 6. razini i jasnije pukotine na ispucalom bloku.
+**Što je novo (1.7):**
+Lakši kraj prvog poglavlja. Podijeljeni rezultat sada ima kvadratiće za svaki potez, kao u Wordleu. Profil prepoznaje prijavu s Appleom, a opis savjeta je jasniji.
 
 ---
 
@@ -112,8 +112,8 @@ EASY TO ENJOY
 
 You can also play as a guest, without an account.
 
-**What's New (1.6):**
-The game now starts right away with a guided first level, no sign-in form. If you get stuck it reminds you about hints, and tapping the bulb again no longer uses up a hint. A tip on level 6 and clearer cracks on the cracked block.
+**What's New (1.7):**
+An easier end to the first chapter. Shared results now show a square for every move, Wordle-style. Your profile recognises Sign in with Apple, and the hints description is clearer.
 
 ---
 
@@ -163,8 +163,8 @@ GIOCO PIACEVOLE
 
 Si può giocare anche come ospite, senza account.
 
-**Novità (1.6):**
-Il gioco ora parte subito con un primo livello guidato, senza modulo di accesso. Se ti blocchi ti ricorda i suggerimenti, e toccare di nuovo la lampadina non ne consuma un altro. Un consiglio al livello 6 e crepe più chiare sul blocco crepato.
+**Novità (1.7):**
+Un finale più facile per il primo capitolo. Il risultato condiviso ora mostra un quadratino per ogni mossa, come in Wordle. Il profilo riconosce l’accesso con Apple e la descrizione dei suggerimenti è più chiara.
 
 ---
 
@@ -214,5 +214,5 @@ ENTSPANNT SPIELEN
 
 Du kannst auch als Gast ohne Konto spielen.
 
-**Neuigkeiten (1.6):**
-Das Spiel startet jetzt sofort mit einem geführten ersten Level, ohne Anmeldeformular. Wenn du feststeckst, erinnert es dich an Tipps, und erneutes Tippen auf die Glühbirne verbraucht keinen weiteren Tipp. Ein Hinweis in Level 6 und deutlichere Risse am rissigen Block.
+**Neuigkeiten (1.7):**
+Ein leichteres Ende des ersten Kapitels. Geteilte Ergebnisse zeigen jetzt ein Kästchen für jeden Zug, wie bei Wordle. Dein Profil erkennt die Anmeldung mit Apple, und die Beschreibung der Tipps ist klarer.
