@@ -22,6 +22,7 @@ Igra i početna stranica su na četiri jezika (hrvatski zadani, engleski, talija
 - `tools/generate-levels.js` — generator: nasumično slaže blokove i solverom bira ploče s traženim optimalnim brojem poteza.
 - `tools/verify-levels.js` — ponovno rješava sve razine i provjerava da je `opt` točan minimum.
 - `tools/test-core.js` — testovi pravila iz `core.js` (`npm test`).
+- `tools/test-units.js` — jedinični testovi (`npm test`): rubni slučajevi `core.js`, determinizam i granice `gen.js`, usklađenost prijevoda, pomoćne funkcije servera.
 - `tools/test-content.js` — provjerava da je svaka vrsta bloka iz razina i zagonetki opisana u `content.js` i ima stil u `theme.css` (`npm test`).
 - `tools/make-video.js` — kratki promo videi za TikTok, Reels i Shorts (1080 × 1920, bez zvuka): natpis, rješavanje razine solverom, ekran pobjede i završna kartica; `npm run video` (razine 11, 14, 101, 111 na hr i en) ili `node tools/make-video.js 37 --lang hr,de [--intro … --done …]`. Treba Playwright i ffmpeg, izlaz `dist/videos/`.
 - `tools/generate-puzzles.js` — generira `web/puzzles.js` na svim jezgrama, s cacheom.
@@ -31,6 +32,7 @@ Igra i početna stranica su na četiri jezika (hrvatski zadani, engleski, talija
 - `tools/package-portal.js` — pakira web igru za portale (CrazyGames, itch.io): `index.html` = igra, `TOPPLE_PORTAL` u `config.js`; u `igra.html` `PORTAL`/`CG` (CrazyGames SDK v3: reklama s nagradom, gameplay događaji; bez vanjskih poveznica, dijeljenja, Google prijave, Plusa, service workera). Server pušta domene portala (`PORTAL_ORIGIN`). Zipovi iz workflowa `.github/workflows/portals.yml`, upute u `docs/PORTALS.md`.
 - `.github/workflows/store-status.yml` — svako jutro (`.github/scripts/store-status.js`, samo čitanje, tajne `ASC_*` i `PLAY_SERVICE_ACCOUNT_JSON`) zapisuje stanje u App Storeu, TestFlightu i na Google Playu u `store-status.json` na grani `store-status`; iz nje dashboard projekata čita što je živo, na pregledu i u testiranju.
 - `docs/DESIGN.md` — dizajn igre i plan.
+- `docs/TEHNICKA_DOKUMENTACIJA.md` i `docs/KORISNICKI_PRIRUCNIK.md` — tehnička dokumentacija i priručnik za igrače i administratora (hrvatski); ažuriraj ih kad se mijenja ponašanje.
 - `docs/social/` — društvene mreže: upute i svi tekstovi za profile i objave (`README.md`, može se zalijepiti Claudeu s pristupom pregledniku), plan objava (`plan-objava.csv`, videi na Google Driveu vlasnika), naslovna slika za Facebook.
 
 ## Pravila igre (izvor istine je `web/core.js`)

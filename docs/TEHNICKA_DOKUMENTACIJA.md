@@ -472,7 +472,7 @@ Na push u `main` (promjena u `web/` ili packageru) ili ručno: `node tools/packa
 
 U CI-ju (`pages.yml`) skripte se pokreću izravno, ne preko `npm test`.
 
-Paralelno s ovim dokumentom u `npm test` se dodaje nova datoteka jediničnih testova `tools/test-units.js`.
+`tools/test-units.js` (dio `npm test`, i u CI-ju u `pages.yml`) ima 57 jediničnih testova: rubni slučajevi pravila iz `core.js` i minimalnost `solvePath`, determinizam `gen.js` i granice novih blokova (#31, 2026-11-04), usklađenost prijevoda (`{placeholder}`, poglavlja, množina, odabir jezika), te pomoćne funkcije servera (`validEndpoint`, `replay`, lozinke, Apple JWT, `play.config`), bez mreže i s privremenom bazom.
 
 ---
 
@@ -483,7 +483,7 @@ Nalazi su samo zabilježeni, ništa nije mijenjano.
 | # | Što | Gdje | Zašto je važno | Prijedlog |
 |---|---|---|---|---|
 | 1 | Server se ažurira bez testova: `update.ps1` instalira svaki novi `main`, a testovi se izvode samo u `pages.yml`, neovisno o tome. | `server/update.ps1`, `.github/workflows/pages.yml` | Commit koji ruši testove svejedno dođe na produkcijski API unutar 2 minute. | Zaštita grane `main` sa obaveznim statusom testova, ili da `update.ps1` prati granu/tag koji CI postavi tek nakon uspješnih testova. |
-| 2 | CI ne zove `npm test`, nego navodi skripte pojedinačno. | `.github/workflows/pages.yml` | Novi `tools/test-units.js` dodan u `npm test` neće se izvoditi u CI-ju. | U `pages.yml` koristiti `npm test`, `npm run test:server`, `npm run verify`. |
+| 2 | CI ne zove `npm test`, nego navodi skripte pojedinačno. | `.github/workflows/pages.yml` | Svaka nova test skripta mora se ručno dodati i u workflow (`test-units.js` je dodan). | U `pages.yml` koristiti `npm test`, `npm run test:server`, `npm run verify`. |
 | 3 | Ograničenje zahtjeva uzima prvu vrijednost `X-Forwarded-For`, koju klijent može sam poslati; bez zaglavlja iza IIS-a svi dijele adresu `127.0.0.1`. | `limited()` u `server/server.js` | Ograničenja za prijavu, registraciju i `/api/forgot` mogu se zaobići promjenom zaglavlja, ili se svi klijenti dijele u istom spremniku. | Uzeti zadnju vrijednost koju dodaje ARR (ili zaglavlje koje postavlja samo IIS) i dokumentirati postavku ARR-a. |
 | 4 | Ponovno pokretanje `install.ps1` prepisuje `AppEnvironmentExtra` i čuva samo tri ID-ja prijave. | `server/install.ps1` | Ručno postavljene varijable (`REMIND_HOUR`, `SMTP_*`, `PUBLIC_URL`, `APPLE_BUNDLE_ID`, `TZ_GAME`) nestaju bez upozorenja. | Sačuvati sve postojeće varijable ili ih ispisati prije prepisivanja. |
 | 5 | `CLAUDE.md` u „Sljedeći koraci” navodi razine 61–120 kao posao koji tek treba napraviti. | `CLAUDE.md` | `web/levels.js` već ima 120 razina u 12 poglavlja; zastarjela uputa. | Ažurirati odjeljak. |
