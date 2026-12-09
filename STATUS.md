@@ -9,12 +9,12 @@
 - **Zadnje ažurirano:** 2026-12-09
 
 ## Zadnje isporučeno
+- 2026-12-09 Ispravci tekstova: savjeti (3 + 1 dnevno do 10, reklama, Plus), bez „bez reklama”, profil prepoznaje Apple prijavu, itch.io bez ponude reklame, privatnost za goste
 - 2026-12-09 Tehnička dokumentacija, korisnički priručnik i 57 novih jediničnih testova (tools/test-units.js, i u CI-ju)
 - 2026-11-30 Otvoreni profili: Facebook stranica (facebook.com/topplegame, prva objava prikvačena), Instagram @topplegame (poslovni, povezan sa stranicom), TikTok @topple.game, YouTube @ToppleGame, Threads @topplegame, X @topplegame; banneri za YouTube i X (docs/social); brend Topple u Metricoolu s pet mreža, zakazano 29 objava (4. 12. – 3. 1.), Instagram Reelovi s glazbom iz Instagrama, Facebook Reelovi (zasebne objave), TikTok i YouTube Shorts s glazbom iz igre (Bach); 4 objave na X-u kao zakazani zadaci Claudea preko Chromea (13., 20., 27. 12. i 3. 1. u 11:00)
 - 2026-11-30 Društvene mreže: upute i tekstovi za profile, plan 21 objave (4. 12. – 3. 1.), naslovna slika za Facebook (docs/social)
 - 2026-11-26 Skripta za promo videe (tools/make-video.js) i 8 videa za društvene mreže, plan objava za 4 tjedna
 - 2026-11-26 Lakši kraj 1. poglavlja (razine 9↔21 i 10↔24), molba za ocjenu u trgovini (iOS, Android), kvadratići u podijeljenom rezultatu; Android build 206
-- 2026-11-26 Administracija: igrači i reklame po platformi, ukupno igralo, svi registrirani igrači
 
 ## Čeka
 - iOS 1.7 s molbom za ocjenu: napraviti build kad vlasnik odluči.
