@@ -5,7 +5,7 @@
 - **Projekt:** Topple
 - **Klijent:** Vlastiti proizvod
 - **Status:** Aktivan
-- **Verzija:** iOS 1.6 · Android 1.0 (206) · web, itch.io
+- **Verzija:** iOS 1.6 (1.7 u App Store Connectu) · Android 1.0 (210) · web, itch.io
 - **Zadnje ažurirano:** 2026-12-09
 
 ## Zadnje isporučeno
@@ -17,7 +17,7 @@
 - 2026-11-26 Lakši kraj 1. poglavlja (razine 9↔21 i 10↔24), molba za ocjenu u trgovini (iOS, Android), kvadratići u podijeljenom rezultatu; Android build 206
 
 ## Čeka
-- iOS 1.7 (molba za ocjenu, lakši kraj 1. poglavlja, kvadratići, ispravci tekstova): build ide u App Store Connect, vlasnik šalje na pregled.
+- iOS 1.7 (140) je u App Store Connectu s tekstovima: vlasnik klikne Add for Review i pošalje na pregled.
 - Android: skupiti barem 12 testera koji ostanu u zatvorenom testiranju 14 dana zaredom, zatim Apply for production (vlasnik).
 - Društvene mreže: Instagram ima poveznicu na igru u profilu; TikTok ima adresu igre u opisu kao tekst, klikabilna poveznica traži poslovni račun koji TikTok zasad ne dopušta; X nije u Metricoolu (plaćeni dodatak), objave idu zakazanim zadacima: aplikacija Claude i Chrome moraju biti otvoreni, X prijavljen kao @topplegame.
 - CrazyGames odbio igru, ponovna prijava kasnije.
