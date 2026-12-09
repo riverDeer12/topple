@@ -19,8 +19,8 @@ const fail = msg => { console.error('GREŠKA: ' + msg); process.exit(1); };
 const findUser = name => db.prepare('SELECT * FROM users WHERE name = ?').get(name) || fail(`Nema igrača "${name}".`);
 
 if (cmd === 'list') {
-  for (const u of db.prepare('SELECT id, name, email, password_hash, google_sub, created_at FROM users ORDER BY id').all()) {
-    const ways = [u.password_hash && 'lozinka', u.email && 'e-mail', u.google_sub && 'Google'].filter(Boolean).join(', ') || 'samo uređaj';
+  for (const u of db.prepare('SELECT id, name, email, password_hash, google_sub, apple_sub, created_at FROM users ORDER BY id').all()) {
+    const ways = [u.password_hash && 'lozinka', u.email && 'e-mail', u.google_sub && 'Google', u.apple_sub && 'Apple'].filter(Boolean).join(', ') || 'samo uređaj';
     console.log(`${String(u.id).padStart(4)}  ${u.name.padEnd(16)}  ${(u.email || '-').padEnd(30)}  ${ways}`);
   }
 } else if (cmd === 'set-login' || cmd === 'set-password') {

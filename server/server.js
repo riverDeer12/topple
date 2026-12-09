@@ -505,6 +505,7 @@ function profile(u) {
     email: u.email || null,
     hasPassword: !!u.password_hash,
     google: !!u.google_sub,
+    apple: !!u.apple_sub,
     endless: { next: u.endless_next, stars: u.endless_stars },
     campaign: Object.fromEntries(db.prepare('SELECT level, stars FROM campaign WHERE user_id = ?').all(u.id).map(r => [r.level, r.stars])),
     daily: Object.fromEntries(db.prepare('SELECT date, moves FROM daily WHERE user_id = ? ORDER BY date DESC LIMIT 30').all(u.id).map(r => [r.date, r.moves])),

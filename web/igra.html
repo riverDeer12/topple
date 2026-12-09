@@ -1327,13 +1327,14 @@ async function openAccount() {
     tile(t('prof.endless'), `#${st.endlessSolved}`, `★ ${st.endlessStars}`) +
     tile(t('prof.daily'), String(st.dailySolved), t('prof.solved')) +
     tile(t('prof.ranks'), t('prof.rankLine', { d: rk(account.ranks.daily), e: rk(account.ranks.endless), c: rk(account.ranks.campaign) }), '', 'wide2');
-  const ways = [account.hasPassword && t('acc.wayPassword'), account.email && account.hasPassword && t('acc.wayEmail'), account.google && 'Google'].filter(Boolean);
-  $('accInfo').textContent = ways.length ? t('acc.ways', { ways: ways.join(', ') }) : t('acc.onlyDevice');
+  const ways = [account.hasPassword && t('acc.wayPassword'), account.email && account.hasPassword && t('acc.wayEmail'), account.google && 'Google', account.apple && 'Apple'].filter(Boolean);
+  if (account.google) $('gLink').hidden = true; else googleButton($('gLink'));
+  // Without the Google button (apps, portals) only a password can be added here.
+  $('accInfo').textContent = ways.length ? t('acc.ways', { ways: ways.join(', ') }) : t($('gLink').hidden ? 'acc.onlyDevicePw' : 'acc.onlyDevice');
   $('aName').value = account.name;
   $('aEmail').value = account.email || '';
   $('aCur').hidden = !account.hasPassword;
   $('aPass').placeholder = account.hasPassword ? t('ph.newOpt') : t('ph.passwordNew');
-  if (account.google) $('gLink').hidden = true; else googleButton($('gLink'));
 }
 $('accForm').addEventListener('submit', async e => {
   e.preventDefault();
@@ -1697,10 +1698,10 @@ window.toppleUpdate = d => {
 };
 $('updX').onclick = () => { $('updBar').hidden = true; };
 function openHintShop() {
-  $('shopText').textContent = t('shop.text', { max: HINT_MAX });
   $('adStatus').textContent = '';
   const btn = $('adBtn');
   btn.hidden = !APP && !CG && !ADS.client && ADS.simulate === false;
+  $('shopText').textContent = t(btn.hidden ? 'shop.textNoAd' : 'shop.text', { max: HINT_MAX });
   $('shopPlus').hidden = !APP;
   btn.disabled = true; btn.onclick = null;
   showOnly('hintBox');
