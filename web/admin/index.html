@@ -99,6 +99,19 @@
 
     <div class="grid tiles" id="tiles"></div>
 
+    <section class="card grid" style="margin-bottom:14px">
+      <div class="chart-head"><h2>Put novog igrača</h2><span class="max" id="funnelGoal"></span></div>
+      <div class="period">
+        <label for="fFrom">Prvi posjet od</label><input type="date" id="fFrom">
+        <label for="fTo">do</label><input type="date" id="fTo">
+        <label for="fSrc">Izvor</label><select id="fSrc"></select>
+        <label for="fPf">Platforma</label><select id="fPf"></select>
+      </div>
+      <p class="muted small" style="margin:0">Samo igrači koji su igru otvorili bez ikakvog napretka (gosti, od uvođenja mjerenja). Svaki korak se broji jednom po gostu. Izvor je <code>utm_source</code>, inače domena s koje je došao, inače „izravno”. Povratak „sutra” računa se samo za one kojima je prvi posjet bio prije današnjeg dana. Botovi (automatizirani preglednici, poznati roboti) su odvojeno i ne ulaze u postotke.</p>
+      <div class="scroll"><table id="funnel"></table></div>
+      <details><summary class="muted small" style="cursor:pointer">Po izvoru i kampanji</summary><div class="scroll"><table id="funnelSrc"></table></div></details>
+    </section>
+
     <div class="grid two">
       <section class="card">
         <h2>Aktivnost po razdobljima</h2>
@@ -335,6 +348,7 @@ function render(s) {
 
   renderDifficulty(s);
   renderAds(s);
+  renderFunnel(s);
   hbars($('methods'), s.methods, k => METHOD[k] || k);
   hbars($('langs'), s.langs, k => LANG[k] || k);
   hbars($('skins'), s.skins, skinName);
@@ -399,6 +413,46 @@ function renderDifficulty(s) {
   table($('hardest'), head, hard.map(row), 'Još premalo podataka: razina treba bar 3 igrača.');
   table($('diffAll'), head, D.filter(d => d.started).map(row), 'Još nema podataka.');
 }
+// New player's path: rows from the server (per first day, platform, source, bot), filtered here.
+let funnelRows = [];
+const srcOf = r => r.src || r.ref || 'izravno';
+const localToday = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function fillSelect(el, values, label) {
+  const keep = el.value;
+  el.innerHTML = '<option value="">Svi</option>' + values.map(v => `<option value="${esc(v)}">${esc(label(v))}</option>`).join('');
+  if (values.includes(keep)) el.value = keep;
+}
+function renderFunnel(s) {
+  funnelRows = s.funnel || [];
+  fillSelect($('fSrc'), [...new Set(funnelRows.map(srcOf))].sort(), v => v);
+  fillSelect($('fPf'), [...new Set(funnelRows.map(r => r.platform || ''))].sort(), v => pfName(v || null));
+  drawFunnel();
+}
+function drawFunnel() {
+  const from = $('fFrom').value, to = $('fTo').value, src = $('fSrc').value, pf = $('fPf').value, today = localToday();
+  const rows = funnelRows.filter(r => (!from || r.day >= from) && (!to || r.day <= to) && (!src || srcOf(r) === src) && (!pf || (r.platform || '') === pf));
+  const sum = (list, k) => list.reduce((a, r) => a + r[k], 0);
+  const people = rows.filter(r => !r.bot), bots = rows.filter(r => r.bot);
+  const past = people.filter(r => r.day < today); // could already have come back the next day
+  const open = sum(people, 'open');
+  const steps = [
+    ['Otvorio igru', 'open', null], ['Povukao prvi potez', 'move', 'open'], ['Riješio razinu 1', 'solve1', 'move'],
+    ['Riješio razinu 3', 'solve3', 'solve1'], ['Otvorio dnevnu zagonetku', 'daily', null],
+  ];
+  const body = steps.map(([label, k, prev]) => [label, `<b>${num(sum(people, k))}</b>`, pct(sum(people, k), open), prev ? pct(sum(people, k), sum(people, prev)) : '–', num(sum(bots, k))]);
+  body.push(['Vratio se sljedeći dan', `<b>${num(sum(past, 'returnNext'))}</b>`, pct(sum(past, 'returnNext'), sum(past, 'open')) + ` <span class="muted">od ${num(sum(past, 'open'))}</span>`, '–', num(sum(bots, 'returnNext'))]);
+  body.push(['Vratio se bilo koji kasniji dan', `<b>${num(sum(past, 'returnLater'))}</b>`, pct(sum(past, 'returnLater'), sum(past, 'open')) + ` <span class="muted">od ${num(sum(past, 'open'))}</span>`, '–', num(sum(bots, 'returnLater'))]);
+  table($('funnel'), [['Korak'], ['Igrači', 'n'], ['Od otvorenih', 'n'], ['Od prethodnog koraka', 'n'], ['Botovi', 'n']],
+    open || bots.length ? body : [], 'Još nema podataka za odabrane filtre.');
+  $('funnelGoal').textContent = open ? `cilj: razina 1 ≥ 60 % (sada ${pct(sum(people, 'solve1'), open)}), povratak sutra ≥ 10 % (sada ${pct(sum(past, 'returnNext'), sum(past, 'open'))})` : '';
+  const by = {};
+  for (const r of people) { const k = srcOf(r) + '\u0000' + (r.campaign || ''); const o = by[k] = by[k] || { src: srcOf(r), campaign: r.campaign || '', open: 0, move: 0, solve1: 0, returnNext: 0, past: 0 };
+    o.open += r.open; o.move += r.move; o.solve1 += r.solve1; if (r.day < today) { o.returnNext += r.returnNext; o.past += r.open; } }
+  table($('funnelSrc'), [['Izvor'], ['Kampanja'], ['Otvorili', 'n'], ['Prvi potez', 'n'], ['Razina 1', 'n'], ['Vratili se sutra', 'n']],
+    Object.values(by).sort((a, b) => b.open - a.open).map(o => [esc(o.src), esc(o.campaign || '–'), num(o.open), `${num(o.move)} <span class="muted">${pct(o.move, o.open)}</span>`,
+      `${num(o.solve1)} <span class="muted">${pct(o.solve1, o.open)}</span>`, `${num(o.returnNext)} <span class="muted">${pct(o.returnNext, o.past)}</span>`]), 'Još nema podataka.');
+}
+['fFrom', 'fTo', 'fSrc', 'fPf'].forEach(id => { $(id).onchange = drawFunnel; });
 const pb = u => (u.plus ? ' <span class="pbadge" title="Topple Plus">PLUS</span>' : '');
 const seen = t => t > Date.now() - 15 * 60e3 ? '<span class="on">sada</span>' : ago(t);
 

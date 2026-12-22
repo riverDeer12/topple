@@ -634,6 +634,63 @@ function reportGuest() {
   };
   fetch(API + '/api/guest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
 }
+// New player's path, for /admin: opened the game, first move, level 1 solved, level 3 solved,
+// daily puzzle opened, back on a later day. Only for a player who starts with no progress at all;
+// each step is sent once (the server keeps it once too), retried when back online. The source of
+// the first visit (utm_source, utm_campaign, referring domain, never the full address) comes from
+// the first page this browser opened (index.html or this one, topple-src). Anonymous like the
+// guest id, no IP or user agent stored (privatnost.html). Never stops the game if it fails.
+const FUNNEL = ['open', 'move', 'solve1', 'solve3', 'daily', 'return'];
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+let journey = store.get('journey', null); // { day: first local day, done: { step: day }, sent: [step] }
+function firstSource() {
+  try {
+    let s = store.get('src', null);
+    if (!s) {
+      const q = new URLSearchParams(location.search);
+      let ref = '';
+      try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h; } catch (e) {}
+      s = { src: q.get('utm_source') || '', campaign: q.get('utm_campaign') || '', ref };
+      store.set('src', s);
+    }
+    return s;
+  } catch (e) { return {}; }
+}
+function journeyStart() {
+  try {
+    const src = firstSource();
+    if (journey) { if (localDay() > journey.day) step('return'); return flushJourney(); }
+    // Without working storage every visit would look like a new player: no path then.
+    try { localStorage.setItem('topple-probe', '1'); localStorage.removeItem('topple-probe'); } catch (e) { return; }
+    if (signedInNow() || store.get('importedName', '') || store.get('rules', false) || Object.keys(best).length
+      || prog.endless.next > 1 || Object.keys(prog.daily).length) return; // not a new player
+    journey = { day: localDay(), done: {}, sent: [], src };
+    step('open');
+  } catch (e) {}
+}
+function step(name) {
+  try {
+    if (!journey || journey.done[name]) return;
+    journey.done[name] = localDay(); store.set('journey', journey);
+    flushJourney();
+  } catch (e) {}
+}
+let flushing = false;
+async function flushJourney() {
+  if (!API || !journey || flushing) return;
+  flushing = true;
+  try {
+    for (const s of FUNNEL) {
+      if (!journey.done[s] || journey.sent.includes(s)) continue;
+      const body = { gid: guestId(), step: s, day: journey.done[s] };
+      if (s === 'open') Object.assign(body, { src: journey.src.src, campaign: journey.src.campaign, ref: journey.src.ref, bot: navigator.webdriver === true });
+      const r = await fetch(API + '/api/funnel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
+      if (r.status === 429 || r.status >= 500) break; // try again later
+      journey.sent.push(s); store.set('journey', journey); // done, or refused for good (no endless retries)
+    }
+  } catch (e) {} // offline: the next start or 'online' sends the rest
+  flushing = false;
+}
 // Explains what needs an account and offers to sign in.
 function needAccount(what) {
   if (window.TOPPLE_PORTAL === 'crazygames') return openMenu(); // never asks to sign in there
@@ -787,6 +844,7 @@ function show(c) {
   update();
   layout();
   store.set('last', { mode: c.mode, key: c.key });
+  if (c.mode === 'daily') step('daily');
   plan = canPrefetch ? makePlan(blocks) : null; // start working out the solution in the background
   maybeIntro(c.level);
 }
@@ -928,6 +986,7 @@ function onKey(e, k) {
 function commit(k, d, travel) {
   clearHint();
   if (!attemptReported && !watching) { attemptReported = true; reportPlay('start'); } // an attempt counts once a block moves
+  if (!watching) step('move');
   busy = true;
   hist.push(blocks.map(b => ({ ...b })));
   moveLog.push([k, d]);
@@ -1020,6 +1079,7 @@ function win() {
   const opt = ctx.level.opt, m = hist.length, timeMs = Date.now() - t0;
   const unlockedBefore = SKINS.filter(skinUnlocked).map(x => x.id);
   reportPlay('solve', { moves: hist.length, timeMs: Date.now() - playSession(ctx.key).t0, hints: playSession(ctx.key).hints });
+  if (ctx.mode === 'campaign' && (ctx.key === 0 || ctx.key === 2)) step(ctx.key === 0 ? 'solve1' : 'solve3');
   const achBefore = earned();
   if (ctx.mode === 'campaign' && !ctx.hinted && !nohint.includes(ctx.key)) { nohint.push(ctx.key); store.set('nohint', nohint); }
   const s = record(ctx.mode, ctx.key, moveLog.slice(), timeMs);
@@ -2010,6 +2070,7 @@ addEventListener('pointerdown', unlock, true);
 addEventListener('keydown', unlock, true);
 
 function start() {
+  journeyStart(); // before anything below marks the player as not new
   refreshHints();
   ToppleI18n.apply();
   $('langRow').appendChild(ToppleI18n.picker());
@@ -2040,7 +2101,7 @@ function start() {
 start();
 // Offline play: the service worker keeps the game files; results go to the server when the connection is back.
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !TOPPLE_IN_APP && !PORTAL) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.addEventListener('online', () => { sync(); reportGuest(); });
+window.addEventListener('online', () => { sync(); reportGuest(); flushJourney(); });
 </script>
 </body>
 </html>

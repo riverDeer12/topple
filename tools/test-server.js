@@ -414,6 +414,36 @@ function solution(level) {
     ok('Topple Plus on Android: Google Play purchase checked with the Developer API, refund removes the badge');
   }
 
+  // New player's path: each step once per guest, source only as short labels, bots apart, no IP or agent.
+  const dayStr = off => new Date(Date.now() + off * 864e5).toISOString().slice(0, 10);
+  const gA = 'funnelGuestAAAAAAAAAA', gB = 'funnelGuestBBBBBBBBBB', gC = 'funnelGuestCCCCCCCCCC';
+  r = await call('/api/funnel', { gid: 'x', step: 'open', day: dayStr(0) }); assert.strictEqual(r.status, 400);
+  r = await call('/api/funnel', { gid: gA, step: 'fly', day: dayStr(0) }); assert.strictEqual(r.status, 400);
+  r = await call('/api/funnel', { gid: gA, step: 'open', day: '2026-02-30' }); assert.strictEqual(r.status, 400);
+  r = await call('/api/funnel', { gid: gA, step: 'open', day: dayStr(-60) }); assert.strictEqual(r.status, 400);
+  r = await call('/api/funnel', { gid: gA, step: 'move', day: dayStr(0) }); assert.strictEqual(r.status, 409); // no path without 'open'
+  r = await call('/api/funnel', { gid: gA, step: 'open', day: dayStr(-1), src: 'TikTok', campaign: 'level-11', ref: 'https://www.l.facebook.com/some/path?x=1', bot: false });
+  assert.strictEqual(r.status, 200);
+  r = await call('/api/funnel', { gid: gA, step: 'open', day: dayStr(0), src: 'other' }); assert.strictEqual(r.status, 200); // the first visit stays
+  for (const st of ['move', 'move', 'solve1', 'daily']) assert.strictEqual((await call('/api/funnel', { gid: gA, step: st, day: dayStr(-1) })).status, 200);
+  r = await call('/api/funnel', { gid: gA, step: 'return', day: dayStr(-1) }); assert.strictEqual(r.status, 400); // the same day is no return
+  r = await call('/api/funnel', { gid: gA, step: 'return', day: dayStr(0) }); assert.strictEqual(r.status, 200);
+  r = await call('/api/funnel', { gid: gB, step: 'open', day: dayStr(0), src: '<script>', ref: 'not a domain' }); assert.strictEqual(r.status, 200);
+  r = await call('/api/funnel', { gid: gC, step: 'open', day: dayStr(0), bot: true }); assert.strictEqual(r.status, 200);
+  r = await fetch(base + '/api/funnel', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' },
+    body: JSON.stringify({ gid: 'funnelGuestDDDDDDDDDD', step: 'open', day: dayStr(0) }) });
+  assert.strictEqual(r.status, 200);
+  const jA = sdb.prepare('SELECT * FROM journeys WHERE gid = ?').get(gA);
+  assert.deepStrictEqual([jA.src, jA.campaign, jA.ref, jA.bot, jA.first_day], ['tiktok', 'level-11', 'l.facebook.com', 0, dayStr(-1)]);
+  const jB = sdb.prepare('SELECT * FROM journeys WHERE gid = ?').get(gB);
+  assert.deepStrictEqual([jB.src, jB.ref, jB.bot], [null, null, 0]);
+  assert.strictEqual(sdb.prepare('SELECT bot FROM journeys WHERE gid = ?').get(gC).bot, 1);
+  assert.strictEqual(sdb.prepare("SELECT bot FROM journeys WHERE gid = 'funnelGuestDDDDDDDDDD'").get().bot, 1);
+  assert.strictEqual(sdb.prepare("SELECT COUNT(*) AS n FROM journey_steps WHERE gid = ? AND step = 'move'").get(gA).n, 1);
+  const cols = sdb.prepare('PRAGMA table_info(journeys)').all().map(c => c.name).concat(sdb.prepare('PRAGMA table_info(journey_steps)').all().map(c => c.name));
+  assert.ok(!cols.some(c => /ip|agent|ua|user/.test(c)), 'no IP, user agent or account in the path tables');
+  ok('new player path: steps once, first source kept, clean labels, bots apart');
+
   r = await call('/api/admin/stats'); assert.strictEqual(r.status, 401);
   r = await call('/api/admin/login', { user: 'Boss', password: 'dugaLozinka!1' }); assert.strictEqual(r.status, 401);
   r = await call('/api/admin/stats', null, ana); assert.strictEqual(r.status, 401);
@@ -434,6 +464,10 @@ function solution(level) {
   assert.strictEqual(st.days[13].ads, 1); assert.strictEqual(st.days[13].adsSim, 1);
   assert.strictEqual(st.top[0].top, 10); assert.ok(st.recentUsers.length === 8);
   assert.ok(!JSON.stringify(st).includes('password_hash') && !JSON.stringify(st).includes('@'), 'no secrets or e-mails in admin stats');
+  const F = st.funnel, fsum = (k, bot) => F.filter(x => !!x.bot === bot).reduce((t, x) => t + x[k], 0);
+  assert.deepStrictEqual(['open', 'move', 'solve1', 'solve3', 'daily', 'returnNext', 'returnLater'].map(k => fsum(k, false)), [2, 1, 1, 0, 1, 1, 1]);
+  assert.strictEqual(fsum('open', true), 2);
+  assert.strictEqual(F.find(x => x.src === 'tiktok').campaign, 'level-11');
   assert.strictEqual(st.allUsers.length, 8); assert.ok(st.everyone >= 8); assert.ok(Array.isArray(st.platforms) && Array.isArray(st.adsByPlatform));
   r = await call('/api/admin/stats?since=' + (Date.now() + 864e5), null, adm); // only plays started from tomorrow: none
   assert.strictEqual(r.status, 200); assert.ok(r.body.difficulty.every(d => d.started === 0)); assert.strictEqual(r.body.totals.users, 8);

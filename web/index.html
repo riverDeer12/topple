@@ -198,6 +198,17 @@ footer { border-top: 1px solid var(--panel-line); padding: 22px 0 32px; color: v
 // The old GitHub Pages copies send players to the game, which moves their progress to the new address.
 if (/(^|\.)github\.io$/.test(location.hostname) || /^(www\.)?rdd\.software$/.test(location.hostname)) location.replace('igra.html');
 
+// Where this browser's first visit came from (utm_source, utm_campaign, referring domain only),
+// kept for the new player's path that igra.html reports (see firstSource there). Set once.
+try {
+  if (!localStorage.getItem('topple-src')) {
+    const q = new URLSearchParams(location.search);
+    let ref = '';
+    try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h; } catch (e) {}
+    localStorage.setItem('topple-src', JSON.stringify({ src: q.get('utm_source') || '', campaign: q.get('utm_campaign') || '', ref }));
+  }
+} catch (e) {}
+
 const $ = id => document.getElementById(id);
 const K = ToppleContent, t = ToppleI18n.t, P = ToppleI18n.plural;
 ToppleI18n.apply();

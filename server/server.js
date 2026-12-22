@@ -187,6 +187,38 @@ if (db.prepare('PRAGMA user_version').get().user_version < 13) {
   }
   db.exec('PRAGMA user_version = 13');
 }
+// Schema v14: the path of a new player (/admin funnel). One row per new guest ID with where the
+// first visit came from (utm_source, utm_campaign, the referring domain only), the platform, the
+// player's local date of the first visit and whether it looked like a bot; each step at most once.
+// No IP address, no user agent, no account: the same anonymous ID as the guests table.
+if (db.prepare('PRAGMA user_version').get().user_version < 14) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS journeys (
+      gid TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, first_day TEXT NOT NULL,
+      platform TEXT, src TEXT, campaign TEXT, ref TEXT, bot INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS journeys_seen ON journeys (first_seen);
+    CREATE TABLE IF NOT EXISTS journey_steps (
+      gid TEXT NOT NULL REFERENCES journeys(gid), step TEXT NOT NULL, t INTEGER NOT NULL, day TEXT NOT NULL,
+      PRIMARY KEY (gid, step)
+    );
+    PRAGMA user_version = 14;
+  `);
+}
+// Steps of the new player's path, in order; 'open' starts it, 'return' = came back on a later day.
+const STEPS = ['open', 'move', 'solve1', 'solve3', 'daily', 'return'];
+// Obvious bots and headless browsers by user agent (the agent itself is not stored).
+const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|quora link|whatsapp|telegram|discord|skype|bingpreview|phantomjs|puppeteer|playwright|selenium|python-|curl\/|wget\/|go-http|java\/|okhttp|node-fetch|axios\//i;
+const isBotUA = ua => !ua || BOT_UA.test(String(ua));
+// Source fields: short plain labels only (utm values are set by us in links, so anything else is dropped).
+const cleanTag = v => { const s = String(v || '').trim().toLowerCase().slice(0, 40); return /^[a-z0-9][a-z0-9._ -]*$/.test(s) ? s : null; };
+// The referring site as a bare domain ("www." dropped), never the full address.
+const cleanDomain = v => {
+  let s = String(v || '').trim().toLowerCase();
+  try { if (s.includes('/')) s = new URL(s).hostname; } catch (e) { return null; }
+  s = s.replace(/^www\./, '').slice(0, 80);
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) ? s : null;
+};
 const PLATFORMS = ['ios', 'android', 'web', 'itch', 'crazygames'];
 function platformOf(req) {
   const o = String(req.headers.origin || req.headers.referer || '');
@@ -442,6 +474,13 @@ function validDate(d) {
   const now = new Date();
   return d === G.today(TZ, now) || d === G.today(TZ, new Date(now.getTime() - 864e5));
 }
+// A player's local calendar day (any time zone): a real date, not in the future and at most 30 days
+// old (steps made offline are sent later with the day they happened).
+function validDay(d) {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = Date.parse(d + 'T00:00:00Z');
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d && t <= Date.now() + 864e5 && t >= Date.now() - 31 * 864e5;
+}
 
 // --- leaderboards ----------------------------------------------------------
 // Leaderboard. With `only` (user ids: the player and their friends) it lists just those
@@ -623,7 +662,17 @@ function adminStats(playsFrom = 0) {
     }),
     recentGuests: db.prepare(`SELECT name, lang, first_seen AS firstSeen, last_seen AS lastSeen, visits, levels, stars, endless, daily
       FROM guests WHERE user_id IS NULL ORDER BY last_seen DESC LIMIT 15`).all(),
+    funnel: funnelStats(),
   };
+}
+// New players' path for /admin: new guests grouped by the local day of the first visit, platform,
+// source and bot flag, with how many reached each step. /admin filters and adds these up.
+function funnelStats() {
+  const has = (step, extra = '') => `SUM(EXISTS (SELECT 1 FROM journey_steps s WHERE s.gid = j.gid AND s.step = '${step}'${extra}))`;
+  return db.prepare(`SELECT j.first_day AS day, j.platform, j.src, j.campaign, j.ref, j.bot, COUNT(*) AS open,
+      ${has('move')} AS move, ${has('solve1')} AS solve1, ${has('solve3')} AS solve3, ${has('daily')} AS daily,
+      ${has('return', " AND s.day = date(j.first_day, '+1 day')")} AS returnNext, ${has('return')} AS returnLater
+    FROM journeys j GROUP BY j.first_day, j.platform, j.src, j.campaign, j.ref, j.bot ORDER BY j.first_day`).all();
 }
 
 // --- routes ----------------------------------------------------------------
@@ -649,6 +698,26 @@ async function route(req, res) {
         levels = MAX(levels, ?), stars = MAX(stars, ?), endless = MAX(endless, ?), daily = MAX(daily, ?), platform = COALESCE(?, platform) WHERE id = ?`)
         .run(name, lang, now, now - old.last_seen > 30 * 60e3 ? 1 : 0, num(b.levels), num(b.stars), num(b.endless), num(b.daily), platformOf(req), b.id);
     }
+    return send(res, 200, { ok: true });
+  }
+
+  // A step on a new player's path (fire-and-forget from the game, at most once per guest and step).
+  // 'open' starts the path and keeps the source of the first visit; later steps need it.
+  if (req.method === 'POST' && p === '/api/funnel') {
+    if (limited(req, 'funnel', 60, 60e3)) return send(res, 429, { error: 'Previše zahtjeva.', code: 'too_many' });
+    const b = await readJson(req);
+    if (typeof b.gid !== 'string' || !GUEST_ID.test(b.gid) || !STEPS.includes(b.step) || !validDay(b.day)) return send(res, 400, { error: 'Neispravan zahtjev.', code: 'bad_request' });
+    const now = Date.now();
+    if (b.step === 'open') {
+      const bot = b.bot === true || isBotUA(req.headers['user-agent']) ? 1 : 0;
+      db.prepare(`INSERT OR IGNORE INTO journeys (gid, first_seen, first_day, platform, src, campaign, ref, bot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(b.gid, now, b.day, platformOf(req), cleanTag(b.src), cleanTag(b.campaign), cleanDomain(b.ref), bot);
+    } else {
+      const j = db.prepare('SELECT first_day FROM journeys WHERE gid = ?').get(b.gid);
+      if (!j) return send(res, 409, { error: 'Neispravan zahtjev.', code: 'bad_request' });
+      if (b.step === 'return' && !(b.day > j.first_day)) return send(res, 400, { error: 'Neispravan zahtjev.', code: 'bad_request' });
+    }
+    db.prepare('INSERT OR IGNORE INTO journey_steps (gid, step, t, day) VALUES (?, ?, ?, ?)').run(b.gid, b.step, now, b.day);
     return send(res, 200, { ok: true });
   }
 
@@ -1034,4 +1103,4 @@ if (require.main === module) {
 // Test hook: use local keys and client ID instead of Google's.
 function setGoogleForTests(keys, clientId) { googleKey = async kid => keys[kid]; GOOGLE_CLIENT_ID = clientId; }
 function setAppleForTests(keys, bundleId, serviceId = '') { appleKey = async kid => keys[kid]; APPLE_AUDS = [bundleId]; APPLE_SERVICE_ID = serviceId; }
-module.exports = { server, sendReminders, deleteUser, replay, puzzle, db, setGoogleForTests, setAppleForTests, hashPassword, checkPassword, EMAIL_RE, cleanEmail, validPassword };
+module.exports = { server, sendReminders, deleteUser, replay, puzzle, db, setGoogleForTests, setAppleForTests, hashPassword, checkPassword, EMAIL_RE, cleanEmail, validPassword, isBotUA, cleanTag, cleanDomain, validDay };

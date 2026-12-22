@@ -175,6 +175,8 @@ SQLite baza (`DB_PATH`, zadano `server/topple.db`), `PRAGMA journal_mode = WAL`.
 | `friends` | (`user_id`, `friend_id`) | `created_at`; indeks `friends_of` | v7 |
 | `push_subs` | `endpoint` | `p256dh`, `auth`, `user_id`, `guest`, `lang`, `last_solved`, `streak`, `last_sent`, `created_at` | v8 |
 | `ad_events` | — | `t`, `kind` (`shop`, `viewed`, `dismissed`, `none`, `sim`), `pid`; v13: `platform`; indeks `ad_events_t` | v11 |
+| `journeys` | `gid` (ID gosta) | `first_seen`, `first_day` (igračev lokalni datum prvog posjeta), `platform`, `src` (`utm_source`), `campaign` (`utm_campaign`), `ref` (samo domena), `bot`; indeks `journeys_seen` | v14 |
+| `journey_steps` | (`gid`, `step`) | `step` (`open`, `move`, `solve1`, `solve3`, `daily`, `return`), `t`, `day` (lokalni datum koraka) | v14 |
 
 Jedinstveni djelomični indeksi: `users_email` (v1, `email` NOCASE), `users_google` (v1), `users_apple` (v9).
 
@@ -306,6 +308,7 @@ Jednosmjerno praćenje po korisničkom imenu (`friends`), najviše `MAX_FRIENDS 
 ### 4.12 Gosti i statistika igranja
 
 - `POST /api/guest`: ID (`GUEST_ID` regex), ime gosta, jezik, napredak (uzima se maksimum); nova posjeta nakon 30 minuta odsutnosti.
+- `POST /api/funnel`: put novog igrača (`gid`, `step`, `day`; uz `open` i `src`, `campaign`, `ref`, `bot`). Svaki korak jednom po gostu (`INSERT OR IGNORE`), koraci osim `open` traže postojeći put (409), `return` mora biti kasniji dan od prvog. Bot = `navigator.webdriver` ili poznati user agent (`isBotUA`); IP i user agent se ne spremaju. Igra šalje samo igraču bez ikakvog napretka; izvor prvog posjeta pamti `topple-src` (početna stranica ili igra).
 - `POST /api/play`: `kind` `start` (pokušaji do prvog rješenja) ili `solve` (vrijeme, potezi, savjeti; samo prvo rješenje), za `u<id>` ili `g<guestId>`.
 - Ograničenja za goste (`GUEST`) provode se samo u igri; server ne prima rezultate bez tokena.
 
@@ -327,6 +330,7 @@ Svi odgovori su JSON s `Cache-Control: no-store`; greške imaju `error` (hrvatsk
 | GET | `/api/config` | — | javne postavke: `googleClientId`, `googleIos`, `passwordReset`, `pushKey`, `remindHour`, `appleWeb` | — |
 | GET | `/api/stats` | — | igrači, gosti, aktivni, online, riješeno | — |
 | POST | `/api/guest` | — | napredak gosta | 60/min |
+| POST | `/api/funnel` | — | korak puta novog igrača | 60/min |
 | POST | `/api/play` | token ili `guest` | početak/rješenje razine | 120/min |
 | POST | `/api/ad` | token ili `guest` (neobavezno) | događaj reklame | 60/min |
 | POST | `/api/register` | — | novi račun (`name`, `password`, `email?`, `guest?`) | 10/h |
