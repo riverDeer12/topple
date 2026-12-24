@@ -437,7 +437,7 @@ function drawFunnel() {
   const open = sum(people, 'open');
   const steps = [
     ['Otvorio igru', 'open', null], ['Povukao prvi potez', 'move', 'open'], ['Riješio razinu 1', 'solve1', 'move'],
-    ['Riješio razinu 3', 'solve3', 'solve1'], ['Otvorio dnevnu zagonetku', 'daily', null],
+    ['Riješio razinu 3', 'solve3', 'solve1'], ['Otvorio dnevnu zagonetku', 'daily', null], ['Napravio račun', 'signup', null],
   ];
   const body = steps.map(([label, k, prev]) => [label, `<b>${num(sum(people, k))}</b>`, pct(sum(people, k), open), prev ? pct(sum(people, k), sum(people, prev)) : '–', num(sum(bots, k))]);
   body.push(['Vratio se sljedeći dan', `<b>${num(sum(past, 'returnNext'))}</b>`, pct(sum(past, 'returnNext'), sum(past, 'open')) + ` <span class="muted">od ${num(sum(past, 'open'))}</span>`, '–', num(sum(bots, 'returnNext'))]);

@@ -206,7 +206,14 @@ if (db.prepare('PRAGMA user_version').get().user_version < 14) {
   `);
 }
 // Steps of the new player's path, in order; 'open' starts it, 'return' = came back on a later day.
+// 'signup' (made an account) is recorded by the server itself, never sent by the game.
 const STEPS = ['open', 'move', 'solve1', 'solve3', 'daily', 'return'];
+// A guest on a new player's path made an account (not: signed in to one made before).
+function journeySignup(guestId) {
+  if (typeof guestId !== 'string' || !GUEST_ID.test(guestId)) return;
+  if (db.prepare('SELECT 1 FROM journeys WHERE gid = ?').get(guestId))
+    db.prepare("INSERT OR IGNORE INTO journey_steps (gid, step, t, day) VALUES (?, 'signup', ?, ?)").run(guestId, Date.now(), G.today(TZ));
+}
 // Obvious bots and headless browsers by user agent (the agent itself is not stored).
 const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|quora link|whatsapp|telegram|discord|skype|bingpreview|phantomjs|puppeteer|playwright|selenium|python-|curl\/|wget\/|go-http|java\/|okhttp|node-fetch|axios\//i;
 const isBotUA = ua => !ua || BOT_UA.test(String(ua));
@@ -370,7 +377,7 @@ function socialSignIn(req, res, col, sub, email, displayName, guest, codes) {
   }
   const name = freeName(displayName || email.split('@')[0]);
   const id = createUser(name, { email: email || null, [col]: sub });
-  linkGuest(guest, id);
+  linkGuest(guest, id); journeySignup(guest);
   return send(res, 201, { name, token: newSession(id), created: true });
 }
 // A free nickname based on the Google name: invalid characters dropped, number appended if taken.
@@ -670,7 +677,7 @@ function adminStats(playsFrom = 0) {
 function funnelStats() {
   const has = (step, extra = '') => `SUM(EXISTS (SELECT 1 FROM journey_steps s WHERE s.gid = j.gid AND s.step = '${step}'${extra}))`;
   return db.prepare(`SELECT j.first_day AS day, j.platform, j.src, j.campaign, j.ref, j.bot, COUNT(*) AS open,
-      ${has('move')} AS move, ${has('solve1')} AS solve1, ${has('solve3')} AS solve3, ${has('daily')} AS daily,
+      ${has('move')} AS move, ${has('solve1')} AS solve1, ${has('solve3')} AS solve3, ${has('daily')} AS daily, ${has('signup')} AS signup,
       ${has('return', " AND s.day = date(j.first_day, '+1 day')")} AS returnNext, ${has('return')} AS returnLater
     FROM journeys j GROUP BY j.first_day, j.platform, j.src, j.campaign, j.ref, j.bot ORDER BY j.first_day`).all();
 }
@@ -858,7 +865,7 @@ async function route(req, res) {
     if (db.prepare('SELECT 1 FROM users WHERE name = ?').get(n)) return send(res, 409, { error: 'To korisničko ime je zauzeto.', code: 'name_taken' });
     if (e && db.prepare('SELECT 1 FROM users WHERE email = ?').get(e)) return send(res, 409, { error: 'Taj e-mail već ima račun. Prijavi se.', code: 'email_taken' });
     const id = createUser(n, { email: e || null, password_hash: hashPassword(password) });
-    linkGuest(guest, id);
+    linkGuest(guest, id); journeySignup(guest);
     return send(res, 201, { name: n, token: newSession(id) });
   }
 

@@ -176,7 +176,7 @@ SQLite baza (`DB_PATH`, zadano `server/topple.db`), `PRAGMA journal_mode = WAL`.
 | `push_subs` | `endpoint` | `p256dh`, `auth`, `user_id`, `guest`, `lang`, `last_solved`, `streak`, `last_sent`, `created_at` | v8 |
 | `ad_events` | — | `t`, `kind` (`shop`, `viewed`, `dismissed`, `none`, `sim`), `pid`; v13: `platform`; indeks `ad_events_t` | v11 |
 | `journeys` | `gid` (ID gosta) | `first_seen`, `first_day` (igračev lokalni datum prvog posjeta), `platform`, `src` (`utm_source`), `campaign` (`utm_campaign`), `ref` (samo domena), `bot`; indeks `journeys_seen` | v14 |
-| `journey_steps` | (`gid`, `step`) | `step` (`open`, `move`, `solve1`, `solve3`, `daily`, `return`), `t`, `day` (lokalni datum koraka) | v14 |
+| `journey_steps` | (`gid`, `step`) | `step` (`open`, `move`, `solve1`, `solve3`, `daily`, `return`; `signup` upisuje server pri novom računu), `t`, `day` (lokalni datum koraka) | v14 |
 
 Jedinstveni djelomični indeksi: `users_email` (v1, `email` NOCASE), `users_google` (v1), `users_apple` (v9).
 

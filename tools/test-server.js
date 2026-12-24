@@ -433,6 +433,13 @@ function solution(level) {
   r = await fetch(base + '/api/funnel', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' },
     body: JSON.stringify({ gid: 'funnelGuestDDDDDDDDDD', step: 'open', day: dayStr(0) }) });
   assert.strictEqual(r.status, 200);
+  r = await call('/api/register', { name: 'Putnik', password: 'dugaLozinka!1', guest: gA }); assert.strictEqual(r.status, 201);
+  r = await call('/api/login', { login: 'Putnik', password: 'dugaLozinka!1', guest: gB }); assert.strictEqual(r.status, 200); // signing in is no sign-up
+  assert.strictEqual(sdb.prepare("SELECT COUNT(*) AS n FROM journey_steps WHERE step = 'signup'").get().n, 1);
+  assert.ok(sdb.prepare("SELECT 1 FROM journey_steps WHERE gid = ? AND step = 'signup'").get(gA));
+  r = await call('/api/funnel', { gid: gA, step: 'signup', day: dayStr(0) }); assert.strictEqual(r.status, 400); // only the server records it
+  require('../server/server.js').deleteUser(sdb.prepare("SELECT id FROM users WHERE name = 'Putnik'").get().id); // the path stays: it has no account in it
+  assert.ok(sdb.prepare("SELECT 1 FROM journey_steps WHERE gid = ? AND step = 'signup'").get(gA));
   const jA = sdb.prepare('SELECT * FROM journeys WHERE gid = ?').get(gA);
   assert.deepStrictEqual([jA.src, jA.campaign, jA.ref, jA.bot, jA.first_day], ['tiktok', 'level-11', 'l.facebook.com', 0, dayStr(-1)]);
   const jB = sdb.prepare('SELECT * FROM journeys WHERE gid = ?').get(gB);
@@ -465,7 +472,7 @@ function solution(level) {
   assert.strictEqual(st.top[0].top, 10); assert.ok(st.recentUsers.length === 8);
   assert.ok(!JSON.stringify(st).includes('password_hash') && !JSON.stringify(st).includes('@'), 'no secrets or e-mails in admin stats');
   const F = st.funnel, fsum = (k, bot) => F.filter(x => !!x.bot === bot).reduce((t, x) => t + x[k], 0);
-  assert.deepStrictEqual(['open', 'move', 'solve1', 'solve3', 'daily', 'returnNext', 'returnLater'].map(k => fsum(k, false)), [2, 1, 1, 0, 1, 1, 1]);
+  assert.deepStrictEqual(['open', 'move', 'solve1', 'solve3', 'daily', 'signup', 'returnNext', 'returnLater'].map(k => fsum(k, false)), [2, 1, 1, 0, 1, 1, 1, 1]);
   assert.strictEqual(fsum('open', true), 2);
   assert.strictEqual(F.find(x => x.src === 'tiktok').campaign, 'level-11');
   assert.strictEqual(st.allUsers.length, 8); assert.ok(st.everyone >= 8); assert.ok(Array.isArray(st.platforms) && Array.isArray(st.adsByPlatform));
