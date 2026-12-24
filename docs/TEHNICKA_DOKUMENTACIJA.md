@@ -471,6 +471,7 @@ Na push u `main` (promjena u `web/` ili packageru) ili ručno: `node tools/packa
 | Naredba | Datoteke | Što pokriva |
 |---|---|---|
 | `npm test` | `tools/test-core.js`, `tools/test-content.js` | 23 testa pravila iz `core.js` (gravitacija, led, kamen, baloni, teški/krhki, strelice, opruge, solver); potpunost `content.js`/`i18n.js` na 4 jezika, stilovi u `theme.css`, ključevi `data-i18n` i `t('…')` u HTML-u, parsiranje inline skripti (`index.html`, `igra.html`, `admin/index.html`) |
+| `npm run test:browser` | `tools/test-browser.js` | Playwright (Chromium) na lokalnoj kopiji `web/`: novi igrač (375 px i računalo, potez povlačenjem bez klika, pomoć nestaje i vraća se nakon zastoja), igrač s napretkom, prijavljeni igrač na novom uređaju, pokvaren localStorage, ponuda dnevne nakon 3. razine, `/api/funnel` uz lažni API i kad API ne radi; nije dio `npm test` |
 | `npm run test:server` | `tools/test-server.js`, `tools/test-gdrive.js` | API end-to-end na privremenoj bazi (registracija, prijave, Google/Apple s lokalnim ključevima, rezultati i `replay`, ljestvice, prijatelji, push, reset lozinke, Plus, brisanje…); `gdrive.js` protiv lažnog Drivea |
 | `npm run verify` | `tools/verify-levels.js` | sve razine i sve zagonetke u `puzzles.js`: stabilna početna ploča i točan `opt` |
 

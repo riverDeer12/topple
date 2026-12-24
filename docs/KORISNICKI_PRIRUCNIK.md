@@ -68,7 +68,7 @@ Početna stranica (topple.rdd.software) prikazuje ljestvice uživo, pravila, vrs
 
 ## 3. Prvi koraci
 
-Kad prvi put otvoriš igru, odmah te čeka prva razina. Prst na ploči pokazuje koji blok povući i kamo („Dovedi crveni blok do strelice desno. Povuci označeni blok do obrisa.”). Pravila su uvijek dostupna pod gumbom **?** u gornjem desnom kutu.
+Kad prvi put otvoriš igru, odmah te čeka prva razina. Prst na ploči pokazuje koji blok povući i kamo („Povuci označeni blok do obrisa.”). Čim povučeš potez, pomoć nestaje; ako nekoliko sekundi ne napraviš sljedeći, prst ga opet pokaže. Izbornik se sam ne otvara dok ne riješiš 3. razinu, ali je uvijek pod gumbom **Izbornik**. Nakon 3. razine igra ti jednom ponudi dnevnu zagonetku (možeš odabrati „Kasnije”). Pravila su uvijek dostupna pod gumbom **?** u gornjem desnom kutu.
 
 Kad se igri vratiš, otvori se **Izbornik**, a ploča iza njega je razina na kojoj si stao.
 
@@ -535,6 +535,7 @@ Administratorski račun nije isti kao račun igrača; postavlja ga vlasnik na se
 
 ### Odjeljci
 
+- **Put novog igrača** — koliko je novih gostiju otvorilo igru, povuklo prvi potez, riješilo 1. i 3. razinu, otvorilo dnevnu zagonetku, napravilo račun i vratilo se sljedeći ili neki kasniji dan, s postotkom; filtri za datum prvog posjeta, izvor (`utm_source` ili domena) i platformu, botovi u zasebnom stupcu.
 - **Aktivnost po razdobljima** — aktivni i novi igrači i gosti za 24 sata, 7 i 30 dana.
 - **Riješeno ukupno** — razine, dnevne i beskonačne zagonetke (samo prijavljeni igrači) i posjete gostiju.
 - **Novi gosti po danu**, **Novi igrači po danu**, **Igrači koji su nešto riješili** — stupčasti grafovi po danu do danas (prijeđi mišem preko stupca za broj).
