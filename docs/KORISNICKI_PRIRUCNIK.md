@@ -15,6 +15,7 @@ Priručnik za igrače (i kratko za vlasnika igre) o tome kako se igra Topple i g
    - [3.6 Zvuk i glazba](#36-zvuk-i-glazba)
    - [3.7 Profil: promjena imena, e-maila i lozinke](#37-profil-promjena-imena-e-maila-i-lozinke)
    - [3.8 Odjava i brisanje računa](#38-odjava-i-brisanje-računa)
+   - [3.9 Poveznica na razinu](#39-poveznica-na-razinu)
 4. [Igrač](#4-igrač)
    - [4.1 Ekran igre i izbornik](#41-ekran-igre-i-izbornik)
    - [4.2 Pravila igre](#42-pravila-igre)
@@ -175,6 +176,10 @@ Ispod obrasca piše kako se možeš prijaviti na drugim uređajima (korisničko 
 3. Dodirni **Trajno izbriši račun**.
 
 Brišu se račun, rezultati, mjesta na ljestvicama i prijatelji. To se ne može poništiti. Napredak na tom uređaju ostaje i možeš nastaviti kao gost. Kupnja Topple Plus ostaje na tvom Apple ili Google računu. Detalji o tome što se briše i što ostaje su na stranici „Brisanje računa” (`brisanje-racuna.html`); račun se može izbrisati i e-mailom na info@rdd.software.
+
+### 3.9 Poveznica na razinu
+
+Adresa `https://topple.rdd.software/igra.html?level=N` (npr. `?level=14` u objavi na društvenim mrežama) odmah otvara razinu N, i kad je igraču još zaključana. Takva igra se ne sprema: ne daje zvjezdice, ne otključava druge razine i ne ide na ljestvicu, dok igrač do te razine ne dođe redom. Nakon pobjede igra nudi 1. razinu (novom igraču) ili njegovu najdalju razinu. Neispravan broj otvara igru normalno. Za objave su najbolje razine 1–10, jer ih gosti smiju i nastaviti igrati.
 
 ---
 
