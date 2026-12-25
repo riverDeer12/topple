@@ -394,6 +394,13 @@ const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} _.-]{1,15}$/u;
 
 // --- puzzles ---------------------------------------------------------------
 const genCache = new Map();
+// Campaign boards replaced in place (REPLACE in tools/generate-levels.js): a solution of the old
+// board still counts for a while, because the iOS and Android apps carry levels.js in their build
+// and their players keep the old board until they update. Remove an entry about two months after
+// app builds with the new board are out.
+const RETIRED = {
+  6: [{"exit":7,"opt":5,"blocks":[[0,3,2,"f"],[2,3,2,"r"],[0,4,3,"n"],[2,7,1,"n"],[4,6,2,"n"],[1,7,1,"n"],[5,7,1,"n"],[2,5,2,"n"],[2,6,2,"n"]]}], // replaced 2026-12-25
+};
 function puzzle(mode, key) {
   if (mode === 'campaign') return LEVELS[key - 1] || null;
   if (mode === 'daily') {
@@ -1038,7 +1045,7 @@ async function route(req, res) {
     } else return send(res, 400, { error: 'Nepoznat način igre.', code: 'bad_mode' });
     const lv = puzzle(mode, key);
     if (!lv) return send(res, 404, { error: 'Nema te zagonetke.', code: 'no_puzzle' });
-    if (!replay(lv, moves)) return send(res, 422, { error: 'Rješenje nije ispravno.', code: 'bad_solution' });
+    if (!replay(lv, moves) && !(mode === 'campaign' && (RETIRED[key] || []).some(old => replay(old, moves)))) return send(res, 422, { error: 'Rješenje nije ispravno.', code: 'bad_solution' });
     const m = moves.length, stars = starsFor(m, lv.opt);
     if (mode === 'campaign') {
       db.prepare(`INSERT INTO campaign (user_id, level, stars, moves, updated_at) VALUES (?, ?, ?, ?, ?)
@@ -1110,4 +1117,4 @@ if (require.main === module) {
 // Test hook: use local keys and client ID instead of Google's.
 function setGoogleForTests(keys, clientId) { googleKey = async kid => keys[kid]; GOOGLE_CLIENT_ID = clientId; }
 function setAppleForTests(keys, bundleId, serviceId = '') { appleKey = async kid => keys[kid]; APPLE_AUDS = [bundleId]; APPLE_SERVICE_ID = serviceId; }
-module.exports = { server, sendReminders, deleteUser, replay, puzzle, db, setGoogleForTests, setAppleForTests, hashPassword, checkPassword, EMAIL_RE, cleanEmail, validPassword, isBotUA, cleanTag, cleanDomain, validDay };
+module.exports = { server, sendReminders, deleteUser, replay, puzzle, db, setGoogleForTests, setAppleForTests, hashPassword, checkPassword, EMAIL_RE, cleanEmail, validPassword, isBotUA, cleanTag, cleanDomain, validDay, RETIRED };
