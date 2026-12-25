@@ -471,6 +471,18 @@ function solution(level) {
   r = await call('/api/admin/stats', null, adm); assert.strictEqual(r.status, 200);
   const st = r.body;
   assert.strictEqual(st.totals.users, 8); assert.strictEqual(st.totals.converted, 1); assert.strictEqual(st.totals.guests, 0);
+  { // signing in on two more devices links their guest IDs, but it is still one person who signed up
+    assert.strictEqual(st.totals.linked, 1);
+    const uid = sdb.prepare('SELECT user_id FROM guests WHERE user_id IS NOT NULL').get().user_id;
+    const later = sdb.prepare('SELECT created_at FROM users WHERE id = ?').get(uid).created_at + 1000;
+    const other = sdb.prepare('SELECT id FROM users WHERE id != ? LIMIT 1').get(uid).id;
+    for (const [id, u] of [['deviceTwoAAAAAAAAAAAA', uid], ['deviceThreeAAAAAAAAAA', uid], ['otherSignInAAAAAAAAAA', other]])
+      sdb.prepare('INSERT INTO guests (id, first_seen, last_seen, user_id) VALUES (?, ?, ?, ?)').run(id, later, later, u);
+    const t = (await call('/api/admin/stats', null, adm)).body.totals;
+    assert.strictEqual(t.converted, 1, 'people, not devices'); assert.strictEqual(t.linked, 4);
+    sdb.prepare("DELETE FROM guests WHERE id IN ('deviceTwoAAAAAAAAAAAA', 'deviceThreeAAAAAAAAAA', 'otherSignInAAAAAAAAAA')").run();
+    ok('guests who made an account: counted once per person, sign-ins on other devices do not count');
+  }
   assert.ok(st.online.users >= 1); assert.strictEqual(st.days.length, 14); assert.strictEqual(st.days[13].date, st.today);
   assert.ok(st.days[13].players >= 2); assert.strictEqual(st.days[13].daily, 2); assert.strictEqual(st.days[13].newUsers, 8);
   assert.strictEqual(st.levels.length, LEVELS.length); assert.strictEqual(st.levels[9].players, 1);

@@ -318,7 +318,7 @@ function render(s) {
     tile('Trenutno igraju', num(s.online.users + s.online.guests), `${num(s.online.users)} prijavljenih · ${num(s.online.guests)} gostiju (15 min)`, true),
     tile('Registrirani igrači', num(T.users), `+${num(w1.newUsers)} u zadnja 24 h · ${num(T.plus || 0)} s Topple Plus`),
     tile('Gosti bez računa', num(T.guests), `+${num(w1.newGuests)} u zadnja 24 h`),
-    tile('Gosti koji su napravili račun', num(T.converted), `${pct(T.converted, guestsAll)} svih gostiju`),
+    tile('Gosti koji su napravili račun', num(T.converted), `${pct(T.converted, guestsAll)} svih gostiju · ${num(T.linked ?? T.converted)} uređaja spojeno pri prijavi`),
     tile('Aktivni danas', num(w1.activeUsers + w1.activeGuests), `${num(w1.activeUsers)} igrača · ${num(w1.activeGuests)} gostiju`),
     tile('Dnevna zagonetka danas', num(s.days[s.days.length - 1].daily), 'prijavljenih igrača riješilo'),
   ].join('');

@@ -9,12 +9,12 @@
 - **Zadnje ažurirano:** 2026-12-25
 
 ## Zadnje isporučeno
+- 2026-12-25 /admin: „Gosti koji su napravili račun” broji ljude, ne uređaje spojene pri prijavi (na grani, nije objavljeno)
 - 2026-12-25 Poveznica igra.html?level=N otvara razinu odmah, bez spremanja i otključavanja (na grani, nije objavljeno)
 - 2026-12-25 Nova razina 6 (isti cilj 5, kamen; bez stanja iz kojih se ne može pobijediti, stara je imala 89 %), novi savjet, server prijelazno prima i rješenja stare ploče (na grani, nije objavljeno)
 - 2026-12-24 Prvi posjet: uputa u jednoj rečenici, pomoć nestaje nakon poteza, izbornik se ne otvara sam do 3. razine, ponuda dnevne nakon 3. razine, testovi u pregledniku (na grani, nije objavljeno)
 - 2026-12-22 Mjerenje puta novog igrača: koraci od otvaranja do povratka sutradan, izvor (utm, domena), botovi odvojeno, korak „napravio račun”, lijevak s filtrima u /admin, pravila privatnosti na 4 jezika (na grani, nije objavljeno)
 - 2026-12-09 Ispravci tekstova: savjeti (3 + 1 dnevno do 10, reklama, Plus), bez „bez reklama”, profil prepoznaje Apple prijavu, itch.io bez ponude reklame, privatnost za goste
-- 2026-12-09 Tehnička dokumentacija, korisnički priručnik i 57 novih jediničnih testova (tools/test-units.js, i u CI-ju)
 
 ## Čeka
 - Na Claudeu: oko dva mjeseca nakon iOS i Android builda s novom razinom 6 maknuti staru ploču iz `RETIRED` u server.js.

@@ -534,7 +534,7 @@ Administratorski račun nije isti kao račun igrača; postavlja ga vlasnik na se
 | Trenutno igraju | prijavljeni i gosti aktivni u zadnjih 15 minuta |
 | Registrirani igrači | ukupno, novi u zadnja 24 h i koliko ih ima Topple Plus |
 | Gosti bez računa | ukupno i novi u zadnja 24 h |
-| Gosti koji su napravili račun | broj i postotak svih gostiju |
+| Gosti koji su napravili račun | broj ljudi koji su prvo igrali kao gost pa napravili račun, postotak svih gostiju i broj uređaja spojenih s računima pri prijavi (svaki preglednik, mobitel i instalacija aplikacije ima svoj gostov ID, pa je taj broj veći) |
 | Aktivni danas | igrači i gosti |
 | Dnevna zagonetka danas | koliko je prijavljenih igrača riješilo današnju |
 

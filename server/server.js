@@ -639,7 +639,11 @@ function adminStats(playsFrom = 0) {
     totals: {
       users: users.length,
       guests: n('SELECT COUNT(*) AS n FROM guests WHERE user_id IS NULL'),
-      converted: n('SELECT COUNT(*) AS n FROM guests WHERE user_id IS NOT NULL'),
+      // People who played as a guest first and then made an account. A guest ID is linked on every
+      // sign-in (each browser, phone and app install has its own), so counting linked IDs counted
+      // devices of signed-in players, not sign-ups (72 against 8 accounts).
+      converted: n('SELECT COUNT(DISTINCT g.user_id) AS n FROM guests g JOIN users u ON u.id = g.user_id WHERE g.first_seen <= u.created_at'),
+      linked: n('SELECT COUNT(*) AS n FROM guests WHERE user_id IS NOT NULL'),
       campaign: n('SELECT COUNT(*) AS n FROM campaign'), daily: n('SELECT COUNT(*) AS n FROM daily'), endless: n('SELECT COUNT(*) AS n FROM endless'),
       guestVisits: n('SELECT COALESCE(SUM(visits), 0) AS n FROM guests'),
       plus: users.filter(u => u.plus).length,
