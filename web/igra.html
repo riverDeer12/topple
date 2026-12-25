@@ -619,7 +619,7 @@ let attemptReported = false;
 const sessions = {};
 const playSession = k => (sessions[k] = sessions[k] || { t0, hints: 0 });
 function reportPlay(kind, extra = {}) {
-  if (!API || !ctx || ctx.mode !== 'campaign') return;
+  if (!API || !ctx || ctx.mode !== 'campaign' || ctx.linked) return; // a level opened from a link out of order is not level data
   playSession(ctx.key);
   const headers = { 'Content-Type': 'application/json' };
   if (signedInNow()) headers.Authorization = 'Bearer ' + user.token;
@@ -844,7 +844,7 @@ function show(c) {
   showOnly(null);
   update();
   layout();
-  store.set('last', { mode: c.mode, key: c.key });
+  if (!c.linked) store.set('last', { mode: c.mode, key: c.key });
   if (c.mode === 'daily') step('daily');
   plan = canPrefetch ? makePlan(blocks) : null; // start working out the solution in the background
   if (coaching) coachStep(); // level 1 restarted while it is still being shown
@@ -890,7 +890,7 @@ let started = false;  // the board loaded behind the start menu must not use up 
 let rulesSeen = store.get('rules', false) || Object.keys(best).length > 0 || signedInNow();
 function maybeIntro(level) {
   if (!started) return;
-  if (!rulesSeen) {
+  if (!rulesSeen && !(ctx && ctx.linked)) { // a level opened from a link gets only its new block types
     rulesSeen = true; store.set('rules', true);
     const types = TYPE_ORDER.filter(t => level.blocks.some(b => b[3] === t));
     for (const t of types) if (!seen.includes(t)) seen.push(t);
@@ -1084,8 +1084,10 @@ function win() {
   reportPlay('solve', { moves: hist.length, timeMs: Date.now() - playSession(ctx.key).t0, hints: playSession(ctx.key).hints });
   if (ctx.mode === 'campaign' && (ctx.key === 0 || ctx.key === 2)) step(ctx.key === 0 ? 'solve1' : 'solve3');
   const achBefore = earned();
-  if (ctx.mode === 'campaign' && !ctx.hinted && !nohint.includes(ctx.key)) { nohint.push(ctx.key); store.set('nohint', nohint); }
-  const s = record(ctx.mode, ctx.key, moveLog.slice(), timeMs);
+  if (ctx.mode === 'campaign' && !ctx.linked && !ctx.hinted && !nohint.includes(ctx.key)) { nohint.push(ctx.key); store.set('nohint', nohint); }
+  // A level opened from a link before the player got there counts nowhere (no stars, no unlock, no
+  // leaderboard) until it is reached and solved the usual way.
+  const s = ctx.linked ? starsFor(m, opt) : record(ctx.mode, ctx.key, moveLog.slice(), timeMs);
   $('par').textContent = opt; $('par').title = '';
   if (s === 3 || ctx.mode === 'daily') confetti();
   const achNew = earned().filter(id => !achBefore.includes(id));
@@ -1096,7 +1098,7 @@ function win() {
   $('winStreak').hidden = st < 2;
   if (st >= 2) $('winStreak').textContent = t('streak.win', { n: st });
   lastWin = { mode: ctx.mode, key: ctx.key, moves: hist.length, opt: ctx.level.opt, timeMs };
-  askReview(ctx.mode === 'daily' ? st >= 3 : ctx.mode === 'campaign' && ctx.key >= 9 && s === 3);
+  askReview(ctx.mode === 'daily' ? st >= 3 : ctx.mode === 'campaign' && !ctx.linked && ctx.key >= 9 && s === 3);
   gameCenter();
   const fresh = SKINS.filter(x => skinUnlocked(x) && !unlockedBefore.includes(x.id));
   reportGuest();
@@ -1110,10 +1112,11 @@ function win() {
     $('winTitle').textContent = s === 3 ? t('win.perfect') : t('win.out');
     $('winText').textContent = (s === 3 ? t('win.exact', { n: m, moves: potez(m) }) : t('win.more', { n: m, moves: potez(m), opt }))
       + (c.mode === 'daily' ? t('win.time', { t: fmtTime(timeMs) }) : '')
-      + (!signedInNow() && c.mode !== 'campaign' ? t('win.guest') : '');
+      + (!signedInNow() && c.mode !== 'campaign' ? t('win.guest') : '') + (c.linked ? t('link.note') : '');
     $('retry').hidden = s === 3;
     $('watch').hidden = c.mode === 'daily'; // no solutions for the daily puzzle, it has a leaderboard
     $('next').textContent = c.mode === 'daily' ? (CG ? t('win.menu') : t('win.board')) : c.mode === 'endless' ? t('win.nextPuzzle')
+      : c.linked ? t(Object.keys(best).length ? 'link.continue' : 'link.start')
       : c.key === LEVELS.length - 1 ? t('win.allLevels') : t('win.nextLevel');
     // itch.io: some browsers wipe the storage of a game in a frame when they close, so guests are
     // told once how to keep their progress: sign in, or move it to topple.rdd.software (#import=).
@@ -2001,6 +2004,7 @@ $('dailySkip').onclick = () => { $('winDaily').hidden = true; };
 $('next').onclick = () => {
   if (ctx.mode === 'daily') return CG ? openMenu() : openBoard('daily');
   if (ctx.mode === 'endless') return openEndless();
+  if (ctx.linked) return openCampaign(furthest()); // from a link: level 1 for a new player, else where they are
   if (ctx.key === LEVELS.length - 1) openLevels();
   else if (!unlocked(ctx.key + 1) && !fullAccess()) needAccount(t('guest.levelsDone', { n: GUEST.levels }));
   else openCampaign(ctx.key + 1);
@@ -2085,6 +2089,15 @@ const unlock = () => { ToppleAudio.unlock(); removeEventListener('pointerdown', 
 addEventListener('pointerdown', unlock, true);
 addEventListener('keydown', unlock, true);
 
+// The furthest level the player can play now (level 1 for a new player).
+function furthest() { let i = 0; for (let k = 0; k < LEVELS.length; k++) if (unlocked(k)) i = k; return i; }
+// ?level=N in the address: a level number from 1 to the last one, else nothing.
+const linkKey = (() => {
+  try {
+    const v = new URLSearchParams(location.search).get('level');
+    return /^[1-9][0-9]{0,3}$/.test(v || '') && LEVELS[Number(v) - 1] ? Number(v) - 1 : null;
+  } catch (e) { return null; }
+})();
 function start() {
   journeyStart(); // before anything below marks the player as not new
   refreshHints();
@@ -2096,10 +2109,14 @@ function start() {
   setToggle('tSfx', settings.sfx); setToggle('tMusic', settings.music); setToggle('tTarget', !!settings.target);
   // Board behind the menu: continue where the player left off.
   const last = store.get('last', null);
-  let i = 0;
-  for (let k = 0; k < LEVELS.length; k++) if (unlocked(k)) i = k;
+  let i = furthest();
   if (last && last.mode === 'campaign' && LEVELS[last.key] && unlocked(last.key)) i = last.key;
-  openCampaign(i);
+  // igra.html?level=N (links in social posts): that level at once, even if it is still locked;
+  // playing it unlocks nothing (see win). Anything else in the address is the usual start.
+  if (linkKey !== null) {
+    if (unlocked(linkKey)) openCampaign(linkKey);
+    else show({ mode: 'campaign', key: linkKey, level: LEVELS[linkKey], linked: true });
+  } else openCampaign(i);
   setTimeout(gameCenter, 3000); // after the first sync
   native({ type: 'plus', action: 'status' }); // Topple Plus owned? (app only)
   if (APP) native({ type: 'ad', action: 'status' }); // ads ready, privacy settings needed? (also asks for consent)
@@ -2109,10 +2126,10 @@ function start() {
   else if (!signedInNow() && store.get('importedName', '') && !store.get('asked', false) && !CG) openLogin();
   // A new player goes straight into the guided level 1 and the menu does not open by itself until
   // level 3 is solved (it is one tap away, sign-in included); signed-in players get it as before.
-  else if (rulesSeen && (signedInNow() || Object.keys(best).length >= 3)) openMenu();
+  else if (linkKey === null && rulesSeen && (signedInNow() || Object.keys(best).length >= 3)) openMenu();
   cg(sdk => sdk.game.loadingStop());
   started = true;
-  if (!rulesSeen && !resetToken && ctx && ctx.key === 0) maybeIntro(LEVELS[0]); // a new player: the guided first level (under the menu or sign-in, if open)
+  if (!resetToken && ctx && (ctx.linked || (!rulesSeen && ctx.key === 0))) maybeIntro(ctx.level); // a new player: the guided first level (under the menu or sign-in, if open)
   reportGuest(); // count this visit if playing without an account
   sync();
 }

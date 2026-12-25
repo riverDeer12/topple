@@ -30,9 +30,9 @@ function serve() {
   const base = `http://127.0.0.1:${srv.address().port}`;
   const browser = await chromium.launch();
   let fail = 0;
-  const funnel = [];
+  const funnel = [], plays = [];
   // A page with the given local storage; the game talks to a fake API that records /api/funnel.
-  async function open({ viewport = PHONE, storage = {}, api = 'ok', before } = {}) {
+  async function open({ viewport = PHONE, storage = {}, api = 'ok', before, query = '' } = {}) {
     const ctx = await browser.newContext({ viewport, userAgent: UA });
     await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, storage);
     if (before) await ctx.addInitScript(before);
@@ -40,13 +40,14 @@ function serve() {
     await ctx.route('http://api.test/**', r => {
       if (api === 'down') return r.abort();
       if (r.request().url().endsWith('/api/funnel')) funnel.push(JSON.parse(r.request().postData()));
+      if (r.request().url().endsWith('/api/play')) plays.push(JSON.parse(r.request().postData()));
       r.fulfill({ status: api === 'error' ? 500 : 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: api === 'error' ? '{}' : '{"ok":true}' });
     });
     await ctx.route(/fonts\.googleapis|fonts\.gstatic|googlesyndication|applemarketingtools/, r => r.abort());
     const page = await ctx.newPage();
     page.errors = [];
     page.on('pageerror', e => page.errors.push(e.message));
-    await page.goto(base + '/igra.html');
+    await page.goto(base + '/igra.html' + query);
     await page.waitForFunction(() => document.getElementById('lvlLabel').textContent.length > 0);
     await page.waitForTimeout(400);
     return page;
@@ -186,6 +187,55 @@ function serve() {
       await page.context().close();
     }
   });
+
+  await test('?level=101 for a new player: that level at once, only its new blocks explained, nothing unlocked or saved', async () => {
+    plays.length = 0;
+    const page = await open({ query: '?level=101&utm_source=tiktok' });
+    assert.strictEqual(await level(page), 101);
+    assert.deepStrictEqual(await overlays(page), ['introBox'], 'the new block types, no menu');
+    assert.ok(!(await page.isVisible('#introRules')), 'not the whole rules page');
+    await page.click('#introOk');
+    assert.deepStrictEqual(await overlays(page), []);
+    await solve(page);
+    await page.waitForTimeout(700);
+    assert.ok((await page.textContent('#winText')).length > 0);
+    assert.strictEqual(await page.evaluate(() => JSON.stringify(best)), '{}', 'no stars, nothing unlocked');
+    assert.strictEqual(await page.evaluate(() => localStorage.getItem('topple-last')), null);
+    assert.strictEqual(plays.length, 0, 'not counted as level data');
+    assert.strictEqual(await page.textContent('#next'), await page.evaluate(() => t('link.start')));
+    await page.click('#next');
+    assert.strictEqual(await level(page), 1, 'level 1 offered after the linked level');
+    assert.ok(await hand(page), 'with the guided start of a new player');
+    await page.context().close();
+  });
+  await test('?level=N already unlocked: played and saved as usual, no menu', async () => {
+    const page = await open({ storage: { 'topple-best': '{"0":3,"1":3,"2":3,"3":3}' }, query: '?level=2' });
+    assert.strictEqual(await level(page), 2);
+    assert.deepStrictEqual(await overlays(page), []);
+    await solve(page);
+    assert.ok(await page.evaluate(() => !ctx.linked && best[1] === 3));
+    await page.context().close();
+  });
+  await test('?level=N locked for a player with progress: after it, back to their own furthest level', async () => {
+    const page = await open({ storage: { 'topple-best': '{"0":3,"1":2}' }, query: '?level=40' });
+    assert.strictEqual(await level(page), 40);
+    if (await page.isVisible('#introOk')) await page.click('#introOk');
+    await solve(page);
+    assert.strictEqual(await page.evaluate(() => JSON.stringify(best)), '{"0":3,"1":2}');
+    assert.strictEqual(await page.textContent('#next'), await page.evaluate(() => t('link.continue')));
+    await page.click('#next');
+    assert.strictEqual(await level(page), 3);
+    await page.context().close();
+  });
+  for (const bad of ['?level=0', '?level=abc', '?level=999', '?level=-3', '?level=1e2', '?level=101abc', '?level=', '?level=%00', '?level=05']) {
+    await test(`invalid ${bad}: the usual start, no error`, async () => {
+      const page = await open({ query: bad });
+      assert.strictEqual(await level(page), 1);
+      assert.ok(await hand(page), 'new player start');
+      assert.deepStrictEqual(page.errors, []);
+      await page.context().close();
+    });
+  }
 
   await browser.close();
   srv.close();
