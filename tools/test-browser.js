@@ -32,8 +32,8 @@ function serve() {
   let fail = 0;
   const funnel = [], plays = [];
   // A page with the given local storage; the game talks to a fake API that records /api/funnel.
-  async function open({ viewport = PHONE, storage = {}, api = 'ok', before, query = '' } = {}) {
-    const ctx = await browser.newContext({ viewport, userAgent: UA });
+  async function open({ viewport = PHONE, storage = {}, api = 'ok', before, query = '', locale } = {}) {
+    const ctx = await browser.newContext({ viewport, userAgent: UA, ...(locale ? { locale } : {}) });
     await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); sessionStorage.setItem('seeded', '1'); } }, storage);
     if (before) await ctx.addInitScript(before);
     await ctx.route('**/config.js', async r => { const res = await r.fetch(); r.fulfill({ response: res, body: (await res.text()) + "\nwindow.TOPPLE_API = 'http://api.test'; window.TOPPLE_ADS = { client: '', test: false, simulate: false };" }); });
@@ -233,6 +233,14 @@ function serve() {
       assert.strictEqual(await level(page), 1);
       assert.ok(await hand(page), 'new player start');
       assert.deepStrictEqual(page.errors, []);
+      await page.context().close();
+    });
+  }
+
+  for (const [locale, saved, want] of [['de-DE', null, 'de'], ['it-IT', null, 'it'], ['fr-FR', null, 'en'], ['ja', null, 'en'], ['sr-RS', null, 'hr'], ['de-DE', 'it', 'it']]) {
+    await test(`language: browser ${locale}${saved ? `, chosen ${saved}` : ''} -> ${want}`, async () => {
+      const page = await open({ locale, storage: saved ? { 'topple-lang': saved } : {} });
+      assert.strictEqual(await page.evaluate(() => document.documentElement.lang), want);
       await page.context().close();
     });
   }
