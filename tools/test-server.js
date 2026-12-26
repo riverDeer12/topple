@@ -139,6 +139,16 @@ function solution(level) {
   r = await call('/api/account', { skin: 'cat' }, ana); assert.strictEqual(r.status, 403); assert.strictEqual(r.body.code, 'skin_locked');
   r = await call('/api/account', { skin: 'unicorn' }, ana); assert.strictEqual(r.status, 400);
   r = await call('/api/score', { mode: 'campaign', level: 10, moves: solution(LEVELS[9]) }, ana); assert.strictEqual(r.status, 200);
+  { // level 6 was replaced in place: the old board's solution still counts (app builds), garbage does not
+    const RETIRED = require('../server/server.js').RETIRED;
+    const oldSol = solution(RETIRED[6][0]);
+    r = await call('/api/score', { mode: 'campaign', level: 6, moves: oldSol }, ana); assert.strictEqual(r.status, 200);
+    r = await call('/api/score', { mode: 'campaign', level: 6, moves: solution(LEVELS[5]) }, ana); assert.strictEqual(r.status, 200);
+    r = await call('/api/score', { mode: 'campaign', level: 6, moves: [[0, 1]] }, ana); assert.strictEqual(r.status, 422);
+    r = await call('/api/score', { mode: 'campaign', level: 7, moves: oldSol }, ana); assert.strictEqual(r.status, 422); // only for level 6
+    require("../server/server.js").db.prepare("DELETE FROM campaign WHERE level = 6").run(); // keep the counts below as they were
+    ok('replaced level 6: old board still accepted for app builds');
+  }
   r = await call('/api/account', { skin: 'cat' }, ana); assert.strictEqual(r.status, 200); assert.strictEqual(r.body.skin, 'cat');
   ok('skins: locked until level 10 is solved, then saved on the account');
 
@@ -414,6 +424,44 @@ function solution(level) {
     ok('Topple Plus on Android: Google Play purchase checked with the Developer API, refund removes the badge');
   }
 
+  // New player's path: each step once per guest, source only as short labels, bots apart, no IP or agent.
+  const dayStr = off => new Date(Date.now() + off * 864e5).toISOString().slice(0, 10);
+  const gA = 'funnelGuestAAAAAAAAAA', gB = 'funnelGuestBBBBBBBBBB', gC = 'funnelGuestCCCCCCCCCC';
+  r = await call('/api/funnel', { gid: 'x', step: 'open', day: dayStr(0) }); assert.strictEqual(r.status, 400);
+  r = await call('/api/funnel', { gid: gA, step: 'fly', day: dayStr(0) }); assert.strictEqual(r.status, 400);
+  r = await call('/api/funnel', { gid: gA, step: 'open', day: '2026-02-30' }); assert.strictEqual(r.status, 400);
+  r = await call('/api/funnel', { gid: gA, step: 'open', day: dayStr(-60) }); assert.strictEqual(r.status, 400);
+  r = await call('/api/funnel', { gid: gA, step: 'move', day: dayStr(0) }); assert.strictEqual(r.status, 409); // no path without 'open'
+  r = await call('/api/funnel', { gid: gA, step: 'open', day: dayStr(-1), src: 'TikTok', campaign: 'level-11', ref: 'https://www.l.facebook.com/some/path?x=1', bot: false });
+  assert.strictEqual(r.status, 200);
+  r = await call('/api/funnel', { gid: gA, step: 'open', day: dayStr(0), src: 'other' }); assert.strictEqual(r.status, 200); // the first visit stays
+  for (const st of ['move', 'move', 'solve1', 'daily']) assert.strictEqual((await call('/api/funnel', { gid: gA, step: st, day: dayStr(-1) })).status, 200);
+  r = await call('/api/funnel', { gid: gA, step: 'return', day: dayStr(-1) }); assert.strictEqual(r.status, 400); // the same day is no return
+  r = await call('/api/funnel', { gid: gA, step: 'return', day: dayStr(0) }); assert.strictEqual(r.status, 200);
+  r = await call('/api/funnel', { gid: gB, step: 'open', day: dayStr(0), src: '<script>', ref: 'not a domain' }); assert.strictEqual(r.status, 200);
+  r = await call('/api/funnel', { gid: gC, step: 'open', day: dayStr(0), bot: true }); assert.strictEqual(r.status, 200);
+  r = await fetch(base + '/api/funnel', { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1)' },
+    body: JSON.stringify({ gid: 'funnelGuestDDDDDDDDDD', step: 'open', day: dayStr(0) }) });
+  assert.strictEqual(r.status, 200);
+  const putnikPw = require('node:crypto').randomBytes(9).toString('base64url'); // random, so no password is written in the code
+  r = await call('/api/register', { name: 'Putnik', password: putnikPw, guest: gA }); assert.strictEqual(r.status, 201);
+  r = await call('/api/login', { login: 'Putnik', password: putnikPw, guest: gB }); assert.strictEqual(r.status, 200); // signing in is no sign-up
+  assert.strictEqual(sdb.prepare("SELECT COUNT(*) AS n FROM journey_steps WHERE step = 'signup'").get().n, 1);
+  assert.ok(sdb.prepare("SELECT 1 FROM journey_steps WHERE gid = ? AND step = 'signup'").get(gA));
+  r = await call('/api/funnel', { gid: gA, step: 'signup', day: dayStr(0) }); assert.strictEqual(r.status, 400); // only the server records it
+  require('../server/server.js').deleteUser(sdb.prepare("SELECT id FROM users WHERE name = 'Putnik'").get().id); // the path stays: it has no account in it
+  assert.ok(sdb.prepare("SELECT 1 FROM journey_steps WHERE gid = ? AND step = 'signup'").get(gA));
+  const jA = sdb.prepare('SELECT * FROM journeys WHERE gid = ?').get(gA);
+  assert.deepStrictEqual([jA.src, jA.campaign, jA.ref, jA.bot, jA.first_day], ['tiktok', 'level-11', 'l.facebook.com', 0, dayStr(-1)]);
+  const jB = sdb.prepare('SELECT * FROM journeys WHERE gid = ?').get(gB);
+  assert.deepStrictEqual([jB.src, jB.ref, jB.bot], [null, null, 0]);
+  assert.strictEqual(sdb.prepare('SELECT bot FROM journeys WHERE gid = ?').get(gC).bot, 1);
+  assert.strictEqual(sdb.prepare("SELECT bot FROM journeys WHERE gid = 'funnelGuestDDDDDDDDDD'").get().bot, 1);
+  assert.strictEqual(sdb.prepare("SELECT COUNT(*) AS n FROM journey_steps WHERE gid = ? AND step = 'move'").get(gA).n, 1);
+  const cols = sdb.prepare('PRAGMA table_info(journeys)').all().map(c => c.name).concat(sdb.prepare('PRAGMA table_info(journey_steps)').all().map(c => c.name));
+  assert.ok(!cols.some(c => /ip|agent|ua|user/.test(c)), 'no IP, user agent or account in the path tables');
+  ok('new player path: steps once, first source kept, clean labels, bots apart');
+
   r = await call('/api/admin/stats'); assert.strictEqual(r.status, 401);
   r = await call('/api/admin/login', { user: 'Boss', password: 'dugaLozinka!1' }); assert.strictEqual(r.status, 401);
   r = await call('/api/admin/stats', null, ana); assert.strictEqual(r.status, 401);
@@ -424,6 +472,18 @@ function solution(level) {
   r = await call('/api/admin/stats', null, adm); assert.strictEqual(r.status, 200);
   const st = r.body;
   assert.strictEqual(st.totals.users, 8); assert.strictEqual(st.totals.converted, 1); assert.strictEqual(st.totals.guests, 0);
+  { // signing in on two more devices links their guest IDs, but it is still one person who signed up
+    assert.strictEqual(st.totals.linked, 1);
+    const uid = sdb.prepare('SELECT user_id FROM guests WHERE user_id IS NOT NULL').get().user_id;
+    const later = sdb.prepare('SELECT created_at FROM users WHERE id = ?').get(uid).created_at + 1000;
+    const other = sdb.prepare('SELECT id FROM users WHERE id != ? LIMIT 1').get(uid).id;
+    for (const [id, u] of [['deviceTwoAAAAAAAAAAAA', uid], ['deviceThreeAAAAAAAAAA', uid], ['otherSignInAAAAAAAAAA', other]])
+      sdb.prepare('INSERT INTO guests (id, first_seen, last_seen, user_id) VALUES (?, ?, ?, ?)').run(id, later, later, u);
+    const t = (await call('/api/admin/stats', null, adm)).body.totals;
+    assert.strictEqual(t.converted, 1, 'people, not devices'); assert.strictEqual(t.linked, 4);
+    sdb.prepare("DELETE FROM guests WHERE id IN ('deviceTwoAAAAAAAAAAAA', 'deviceThreeAAAAAAAAAA', 'otherSignInAAAAAAAAAA')").run();
+    ok('guests who made an account: counted once per person, sign-ins on other devices do not count');
+  }
   assert.ok(st.online.users >= 1); assert.strictEqual(st.days.length, 14); assert.strictEqual(st.days[13].date, st.today);
   assert.ok(st.days[13].players >= 2); assert.strictEqual(st.days[13].daily, 2); assert.strictEqual(st.days[13].newUsers, 8);
   assert.strictEqual(st.levels.length, LEVELS.length); assert.strictEqual(st.levels[9].players, 1);
@@ -434,6 +494,10 @@ function solution(level) {
   assert.strictEqual(st.days[13].ads, 1); assert.strictEqual(st.days[13].adsSim, 1);
   assert.strictEqual(st.top[0].top, 10); assert.ok(st.recentUsers.length === 8);
   assert.ok(!JSON.stringify(st).includes('password_hash') && !JSON.stringify(st).includes('@'), 'no secrets or e-mails in admin stats');
+  const F = st.funnel, fsum = (k, bot) => F.filter(x => !!x.bot === bot).reduce((t, x) => t + x[k], 0);
+  assert.deepStrictEqual(['open', 'move', 'solve1', 'solve3', 'daily', 'signup', 'returnNext', 'returnLater'].map(k => fsum(k, false)), [2, 1, 1, 0, 1, 1, 1, 1]);
+  assert.strictEqual(fsum('open', true), 2);
+  assert.strictEqual(F.find(x => x.src === 'tiktok').campaign, 'level-11');
   assert.strictEqual(st.allUsers.length, 8); assert.ok(st.everyone >= 8); assert.ok(Array.isArray(st.platforms) && Array.isArray(st.adsByPlatform));
   r = await call('/api/admin/stats?since=' + (Date.now() + 864e5), null, adm); // only plays started from tomorrow: none
   assert.strictEqual(r.status, 200); assert.ok(r.body.difficulty.every(d => d.started === 0)); assert.strictEqual(r.body.totals.users, 8);

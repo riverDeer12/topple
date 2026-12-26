@@ -175,6 +175,8 @@ SQLite baza (`DB_PATH`, zadano `server/topple.db`), `PRAGMA journal_mode = WAL`.
 | `friends` | (`user_id`, `friend_id`) | `created_at`; indeks `friends_of` | v7 |
 | `push_subs` | `endpoint` | `p256dh`, `auth`, `user_id`, `guest`, `lang`, `last_solved`, `streak`, `last_sent`, `created_at` | v8 |
 | `ad_events` | — | `t`, `kind` (`shop`, `viewed`, `dismissed`, `none`, `sim`), `pid`; v13: `platform`; indeks `ad_events_t` | v11 |
+| `journeys` | `gid` (ID gosta) | `first_seen`, `first_day` (igračev lokalni datum prvog posjeta), `platform`, `src` (`utm_source`), `campaign` (`utm_campaign`), `ref` (samo domena), `bot`; indeks `journeys_seen` | v14 |
+| `journey_steps` | (`gid`, `step`) | `step` (`open`, `move`, `solve1`, `solve3`, `daily`, `return`; `signup` upisuje server pri novom računu), `t`, `day` (lokalni datum koraka) | v14 |
 
 Jedinstveni djelomični indeksi: `users_email` (v1, `email` NOCASE), `users_google` (v1), `users_apple` (v9).
 
@@ -306,6 +308,7 @@ Jednosmjerno praćenje po korisničkom imenu (`friends`), najviše `MAX_FRIENDS 
 ### 4.12 Gosti i statistika igranja
 
 - `POST /api/guest`: ID (`GUEST_ID` regex), ime gosta, jezik, napredak (uzima se maksimum); nova posjeta nakon 30 minuta odsutnosti.
+- `POST /api/funnel`: put novog igrača (`gid`, `step`, `day`; uz `open` i `src`, `campaign`, `ref`, `bot`). Svaki korak jednom po gostu (`INSERT OR IGNORE`), koraci osim `open` traže postojeći put (409), `return` mora biti kasniji dan od prvog. Bot = `navigator.webdriver` ili poznati user agent (`isBotUA`); IP i user agent se ne spremaju. Igra šalje samo igraču bez ikakvog napretka; izvor prvog posjeta pamti `topple-src` (početna stranica ili igra).
 - `POST /api/play`: `kind` `start` (pokušaji do prvog rješenja) ili `solve` (vrijeme, potezi, savjeti; samo prvo rješenje), za `u<id>` ili `g<guestId>`.
 - Ograničenja za goste (`GUEST`) provode se samo u igri; server ne prima rezultate bez tokena.
 
@@ -327,6 +330,7 @@ Svi odgovori su JSON s `Cache-Control: no-store`; greške imaju `error` (hrvatsk
 | GET | `/api/config` | — | javne postavke: `googleClientId`, `googleIos`, `passwordReset`, `pushKey`, `remindHour`, `appleWeb` | — |
 | GET | `/api/stats` | — | igrači, gosti, aktivni, online, riješeno | — |
 | POST | `/api/guest` | — | napredak gosta | 60/min |
+| POST | `/api/funnel` | — | korak puta novog igrača | 60/min |
 | POST | `/api/play` | token ili `guest` | početak/rješenje razine | 120/min |
 | POST | `/api/ad` | token ili `guest` (neobavezno) | događaj reklame | 60/min |
 | POST | `/api/register` | — | novi račun (`name`, `password`, `email?`, `guest?`) | 10/h |
@@ -467,6 +471,8 @@ Na push u `main` (promjena u `web/` ili packageru) ili ručno: `node tools/packa
 | Naredba | Datoteke | Što pokriva |
 |---|---|---|
 | `npm test` | `tools/test-core.js`, `tools/test-content.js` | 23 testa pravila iz `core.js` (gravitacija, led, kamen, baloni, teški/krhki, strelice, opruge, solver); potpunost `content.js`/`i18n.js` na 4 jezika, stilovi u `theme.css`, ključevi `data-i18n` i `t('…')` u HTML-u, parsiranje inline skripti (`index.html`, `igra.html`, `admin/index.html`) |
+| `node tools/level-metrics.js 5 6 7` | `tools/level-metrics.js` | Težina razine iz cijelog prostora stanja: broj stanja, udio stanja iz kojih se više ne može pobijediti, dobri i kobni prvi potezi, broj najkraćih rješenja, šansa nasumičnog igrača; za odabir zamjenskih ploča (`REPLACE` u generatoru, stara ploča u `RETIRED` u `server.js`) |
+| `npm run test:browser` | `tools/test-browser.js` | Playwright (Chromium) na lokalnoj kopiji `web/`: novi igrač (375 px i računalo, potez povlačenjem bez klika, pomoć nestaje i vraća se nakon zastoja), igrač s napretkom, prijavljeni igrač na novom uređaju, pokvaren localStorage, ponuda dnevne nakon 3. razine, `/api/funnel` uz lažni API i kad API ne radi; nije dio `npm test` |
 | `npm run test:server` | `tools/test-server.js`, `tools/test-gdrive.js` | API end-to-end na privremenoj bazi (registracija, prijave, Google/Apple s lokalnim ključevima, rezultati i `replay`, ljestvice, prijatelji, push, reset lozinke, Plus, brisanje…); `gdrive.js` protiv lažnog Drivea |
 | `npm run verify` | `tools/verify-levels.js` | sve razine i sve zagonetke u `puzzles.js`: stabilna početna ploča i točan `opt` |
 

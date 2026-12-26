@@ -457,6 +457,39 @@ const tests = {
     for (const e of ['ana@example.com', 'a.b+c@mail.example.co']) assert.ok(S.EMAIL_RE.test(e), e);
     for (const e of ['ana', 'ana@example', 'ana@@example.com', 'a na@example.com', '@example.com', 'ana@example.c']) assert.ok(!S.EMAIL_RE.test(e), e);
   },
+  'level 6: solvable, target is the true minimum, no first move or position that cannot be won'() {
+    const C = require('../web/core.js'), LEVELS = require('../web/levels.js'), metrics = require('./level-metrics.js');
+    const L = LEVELS[5], start = C.settle(C.fromLevel(L.blocks));
+    assert.strictEqual(C.key(start), C.key(C.fromLevel(L.blocks)), 'nothing falls before the first move');
+    assert.strictEqual(C.solve(start.map(b => ({ ...b })), L.exit, 500000), L.opt);
+    let s = start; for (const m of C.solvePath(start, L.exit)) s = C.apply(s, m);
+    assert.ok(C.won(s, L.exit));
+    const m = metrics(L);
+    assert.strictEqual(m.opt, L.opt, 'full search agrees on the target');
+    assert.strictEqual(m.losingFirst, 0); assert.strictEqual(m.dead, 0);
+    assert.deepStrictEqual(m.types, 'fnr', 'stone and plain blocks only, as before');
+    assert.strictEqual(L.opt, 5, 'same target as the old board, so stars mean the same');
+  },
+  'server: new player path keeps only clean source labels and spots bots'() {
+    const S = require('../server/server.js');
+    assert.strictEqual(S.cleanDomain('https://www.instagram.com/p/abc?igsh=1'), 'instagram.com');
+    assert.strictEqual(S.cleanDomain('l.facebook.com'), 'l.facebook.com');
+    for (const d of ['', 'localhost', 'not a domain', 'javascript:alert(1)', 'http://']) assert.strictEqual(S.cleanDomain(d), null, d);
+    assert.strictEqual(S.cleanTag(' TikTok '), 'tiktok');
+    assert.strictEqual(S.cleanTag('reels_2026-12'), 'reels_2026-12');
+    for (const v of ['', '<b>', 'a@b.com', '-x']) assert.strictEqual(S.cleanTag(v), null, v);
+    assert.strictEqual(S.cleanTag('x'.repeat(50)), 'x'.repeat(40)); // long labels are cut, not kept whole
+    for (const ua of ['', 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)', 'facebookexternalhit/1.1',
+      'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/120.0 Safari/537.36', 'curl/8.4.0', 'python-requests/2.31'])
+      assert.ok(S.isBotUA(ua), ua);
+    for (const ua of ['Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1',
+      'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36 Instagram 360.0',
+      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'])
+      assert.ok(!S.isBotUA(ua), ua);
+    const day = off => new Date(Date.now() + off * 864e5).toISOString().slice(0, 10);
+    assert.ok(S.validDay(day(0)) && S.validDay(day(-30)) && S.validDay(day(1)));
+    for (const d of [day(-40), day(3), '2026-13-01', '2026-02-30', '26-01-01', 5]) assert.ok(!S.validDay(d), String(d));
+  },
 };
 
 (async () => {

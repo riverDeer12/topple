@@ -187,6 +187,45 @@ if (db.prepare('PRAGMA user_version').get().user_version < 13) {
   }
   db.exec('PRAGMA user_version = 13');
 }
+// Schema v14: the path of a new player (/admin funnel). One row per new guest ID with where the
+// first visit came from (utm_source, utm_campaign, the referring domain only), the platform, the
+// player's local date of the first visit and whether it looked like a bot; each step at most once.
+// No IP address, no user agent, no account: the same anonymous ID as the guests table.
+if (db.prepare('PRAGMA user_version').get().user_version < 14) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS journeys (
+      gid TEXT PRIMARY KEY, first_seen INTEGER NOT NULL, first_day TEXT NOT NULL,
+      platform TEXT, src TEXT, campaign TEXT, ref TEXT, bot INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE INDEX IF NOT EXISTS journeys_seen ON journeys (first_seen);
+    CREATE TABLE IF NOT EXISTS journey_steps (
+      gid TEXT NOT NULL REFERENCES journeys(gid), step TEXT NOT NULL, t INTEGER NOT NULL, day TEXT NOT NULL,
+      PRIMARY KEY (gid, step)
+    );
+    PRAGMA user_version = 14;
+  `);
+}
+// Steps of the new player's path, in order; 'open' starts it, 'return' = came back on a later day.
+// 'signup' (made an account) is recorded by the server itself, never sent by the game.
+const STEPS = ['open', 'move', 'solve1', 'solve3', 'daily', 'return'];
+// A guest on a new player's path made an account (not: signed in to one made before).
+function journeySignup(guestId) {
+  if (typeof guestId !== 'string' || !GUEST_ID.test(guestId)) return;
+  if (db.prepare('SELECT 1 FROM journeys WHERE gid = ?').get(guestId))
+    db.prepare("INSERT OR IGNORE INTO journey_steps (gid, step, t, day) VALUES (?, 'signup', ?, ?)").run(guestId, Date.now(), G.today(TZ));
+}
+// Obvious bots and headless browsers by user agent (the agent itself is not stored).
+const BOT_UA = /bot\b|bot\/|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|embedly|quora link|whatsapp|telegram|discord|skype|bingpreview|phantomjs|puppeteer|playwright|selenium|python-|curl\/|wget\/|go-http|java\/|okhttp|node-fetch|axios\//i;
+const isBotUA = ua => !ua || BOT_UA.test(String(ua));
+// Source fields: short plain labels only (utm values are set by us in links, so anything else is dropped).
+const cleanTag = v => { const s = String(v || '').trim().toLowerCase().slice(0, 40); return /^[a-z0-9][a-z0-9._ -]*$/.test(s) ? s : null; };
+// The referring site as a bare domain ("www." dropped), never the full address.
+const cleanDomain = v => {
+  let s = String(v || '').trim().toLowerCase();
+  try { if (s.includes('/')) s = new URL(s).hostname; } catch (e) { return null; }
+  s = s.replace(/^www\./, '').slice(0, 80);
+  return /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(s) ? s : null;
+};
 const PLATFORMS = ['ios', 'android', 'web', 'itch', 'crazygames'];
 function platformOf(req) {
   const o = String(req.headers.origin || req.headers.referer || '');
@@ -338,7 +377,7 @@ function socialSignIn(req, res, col, sub, email, displayName, guest, codes) {
   }
   const name = freeName(displayName || email.split('@')[0]);
   const id = createUser(name, { email: email || null, [col]: sub });
-  linkGuest(guest, id);
+  linkGuest(guest, id); journeySignup(guest);
   return send(res, 201, { name, token: newSession(id), created: true });
 }
 // A free nickname based on the Google name: invalid characters dropped, number appended if taken.
@@ -355,6 +394,13 @@ const NAME_RE = /^[\p{L}\p{N}][\p{L}\p{N} _.-]{1,15}$/u;
 
 // --- puzzles ---------------------------------------------------------------
 const genCache = new Map();
+// Campaign boards replaced in place (REPLACE in tools/generate-levels.js): a solution of the old
+// board still counts for a while, because the iOS and Android apps carry levels.js in their build
+// and their players keep the old board until they update. Remove an entry about two months after
+// app builds with the new board are out.
+const RETIRED = {
+  6: [{"exit":7,"opt":5,"blocks":[[0,3,2,"f"],[2,3,2,"r"],[0,4,3,"n"],[2,7,1,"n"],[4,6,2,"n"],[1,7,1,"n"],[5,7,1,"n"],[2,5,2,"n"],[2,6,2,"n"]]}], // replaced 2026-12-25
+};
 function puzzle(mode, key) {
   if (mode === 'campaign') return LEVELS[key - 1] || null;
   if (mode === 'daily') {
@@ -441,6 +487,13 @@ function validDate(d) {
   // Accept today and yesterday (Europe/Zagreb) so a puzzle started before midnight still counts.
   const now = new Date();
   return d === G.today(TZ, now) || d === G.today(TZ, new Date(now.getTime() - 864e5));
+}
+// A player's local calendar day (any time zone): a real date, not in the future and at most 30 days
+// old (steps made offline are sent later with the day they happened).
+function validDay(d) {
+  if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return false;
+  const t = Date.parse(d + 'T00:00:00Z');
+  return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === d && t <= Date.now() + 864e5 && t >= Date.now() - 31 * 864e5;
 }
 
 // --- leaderboards ----------------------------------------------------------
@@ -586,7 +639,11 @@ function adminStats(playsFrom = 0) {
     totals: {
       users: users.length,
       guests: n('SELECT COUNT(*) AS n FROM guests WHERE user_id IS NULL'),
-      converted: n('SELECT COUNT(*) AS n FROM guests WHERE user_id IS NOT NULL'),
+      // People who played as a guest first and then made an account. A guest ID is linked on every
+      // sign-in (each browser, phone and app install has its own), so counting linked IDs counted
+      // devices of signed-in players, not sign-ups (72 against 8 accounts).
+      converted: n('SELECT COUNT(DISTINCT g.user_id) AS n FROM guests g JOIN users u ON u.id = g.user_id WHERE g.first_seen <= u.created_at'),
+      linked: n('SELECT COUNT(*) AS n FROM guests WHERE user_id IS NOT NULL'),
       campaign: n('SELECT COUNT(*) AS n FROM campaign'), daily: n('SELECT COUNT(*) AS n FROM daily'), endless: n('SELECT COUNT(*) AS n FROM endless'),
       guestVisits: n('SELECT COALESCE(SUM(visits), 0) AS n FROM guests'),
       plus: users.filter(u => u.plus).length,
@@ -623,7 +680,17 @@ function adminStats(playsFrom = 0) {
     }),
     recentGuests: db.prepare(`SELECT name, lang, first_seen AS firstSeen, last_seen AS lastSeen, visits, levels, stars, endless, daily
       FROM guests WHERE user_id IS NULL ORDER BY last_seen DESC LIMIT 15`).all(),
+    funnel: funnelStats(),
   };
+}
+// New players' path for /admin: new guests grouped by the local day of the first visit, platform,
+// source and bot flag, with how many reached each step. /admin filters and adds these up.
+function funnelStats() {
+  const has = (step, extra = '') => `SUM(EXISTS (SELECT 1 FROM journey_steps s WHERE s.gid = j.gid AND s.step = '${step}'${extra}))`;
+  return db.prepare(`SELECT j.first_day AS day, j.platform, j.src, j.campaign, j.ref, j.bot, COUNT(*) AS open,
+      ${has('move')} AS move, ${has('solve1')} AS solve1, ${has('solve3')} AS solve3, ${has('daily')} AS daily, ${has('signup')} AS signup,
+      ${has('return', " AND s.day = date(j.first_day, '+1 day')")} AS returnNext, ${has('return')} AS returnLater
+    FROM journeys j GROUP BY j.first_day, j.platform, j.src, j.campaign, j.ref, j.bot ORDER BY j.first_day`).all();
 }
 
 // --- routes ----------------------------------------------------------------
@@ -649,6 +716,26 @@ async function route(req, res) {
         levels = MAX(levels, ?), stars = MAX(stars, ?), endless = MAX(endless, ?), daily = MAX(daily, ?), platform = COALESCE(?, platform) WHERE id = ?`)
         .run(name, lang, now, now - old.last_seen > 30 * 60e3 ? 1 : 0, num(b.levels), num(b.stars), num(b.endless), num(b.daily), platformOf(req), b.id);
     }
+    return send(res, 200, { ok: true });
+  }
+
+  // A step on a new player's path (fire-and-forget from the game, at most once per guest and step).
+  // 'open' starts the path and keeps the source of the first visit; later steps need it.
+  if (req.method === 'POST' && p === '/api/funnel') {
+    if (limited(req, 'funnel', 60, 60e3)) return send(res, 429, { error: 'Previše zahtjeva.', code: 'too_many' });
+    const b = await readJson(req);
+    if (typeof b.gid !== 'string' || !GUEST_ID.test(b.gid) || !STEPS.includes(b.step) || !validDay(b.day)) return send(res, 400, { error: 'Neispravan zahtjev.', code: 'bad_request' });
+    const now = Date.now();
+    if (b.step === 'open') {
+      const bot = b.bot === true || isBotUA(req.headers['user-agent']) ? 1 : 0;
+      db.prepare(`INSERT OR IGNORE INTO journeys (gid, first_seen, first_day, platform, src, campaign, ref, bot) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`)
+        .run(b.gid, now, b.day, platformOf(req), cleanTag(b.src), cleanTag(b.campaign), cleanDomain(b.ref), bot);
+    } else {
+      const j = db.prepare('SELECT first_day FROM journeys WHERE gid = ?').get(b.gid);
+      if (!j) return send(res, 409, { error: 'Neispravan zahtjev.', code: 'bad_request' });
+      if (b.step === 'return' && !(b.day > j.first_day)) return send(res, 400, { error: 'Neispravan zahtjev.', code: 'bad_request' });
+    }
+    db.prepare('INSERT OR IGNORE INTO journey_steps (gid, step, t, day) VALUES (?, ?, ?, ?)').run(b.gid, b.step, now, b.day);
     return send(res, 200, { ok: true });
   }
 
@@ -789,7 +876,7 @@ async function route(req, res) {
     if (db.prepare('SELECT 1 FROM users WHERE name = ?').get(n)) return send(res, 409, { error: 'To korisničko ime je zauzeto.', code: 'name_taken' });
     if (e && db.prepare('SELECT 1 FROM users WHERE email = ?').get(e)) return send(res, 409, { error: 'Taj e-mail već ima račun. Prijavi se.', code: 'email_taken' });
     const id = createUser(n, { email: e || null, password_hash: hashPassword(password) });
-    linkGuest(guest, id);
+    linkGuest(guest, id); journeySignup(guest);
     return send(res, 201, { name: n, token: newSession(id) });
   }
 
@@ -962,7 +1049,7 @@ async function route(req, res) {
     } else return send(res, 400, { error: 'Nepoznat način igre.', code: 'bad_mode' });
     const lv = puzzle(mode, key);
     if (!lv) return send(res, 404, { error: 'Nema te zagonetke.', code: 'no_puzzle' });
-    if (!replay(lv, moves)) return send(res, 422, { error: 'Rješenje nije ispravno.', code: 'bad_solution' });
+    if (!replay(lv, moves) && !(mode === 'campaign' && (RETIRED[key] || []).some(old => replay(old, moves)))) return send(res, 422, { error: 'Rješenje nije ispravno.', code: 'bad_solution' });
     const m = moves.length, stars = starsFor(m, lv.opt);
     if (mode === 'campaign') {
       db.prepare(`INSERT INTO campaign (user_id, level, stars, moves, updated_at) VALUES (?, ?, ?, ?, ?)
@@ -1034,4 +1121,4 @@ if (require.main === module) {
 // Test hook: use local keys and client ID instead of Google's.
 function setGoogleForTests(keys, clientId) { googleKey = async kid => keys[kid]; GOOGLE_CLIENT_ID = clientId; }
 function setAppleForTests(keys, bundleId, serviceId = '') { appleKey = async kid => keys[kid]; APPLE_AUDS = [bundleId]; APPLE_SERVICE_ID = serviceId; }
-module.exports = { server, sendReminders, deleteUser, replay, puzzle, db, setGoogleForTests, setAppleForTests, hashPassword, checkPassword, EMAIL_RE, cleanEmail, validPassword };
+module.exports = { server, sendReminders, deleteUser, replay, puzzle, db, setGoogleForTests, setAppleForTests, hashPassword, checkPassword, EMAIL_RE, cleanEmail, validPassword, isBotUA, cleanTag, cleanDomain, validDay, RETIRED };

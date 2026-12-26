@@ -421,6 +421,7 @@ button.share svg { width: 18px; height: 18px; fill: none; stroke: currentColor; 
     <p id="winAch" class="unlock" hidden></p>
     <div class="savetip" id="winSave" hidden><p data-i18n="save.tip"></p><div class="row"><button class="ctl" id="saveLogin" type="button" data-i18n="save.login"></button><a class="ctl" id="saveSite" target="_blank" rel="noopener" data-i18n="save.site"></a></div></div>
     <div class="savetip" id="winTest" hidden><p data-i18n="test.text"></p><div class="row"><a class="ctl" id="testJoin" target="_blank" rel="noopener" data-i18n="test.join"></a><button class="ctl" id="testLater" type="button" data-i18n="test.later"></button></div><p class="small" id="testOptin" hidden></p></div>
+    <div class="savetip" id="winDaily" hidden><p data-i18n="daily.offer"></p><div class="row"><button class="ctl" id="dailyGo" type="button" data-i18n="daily.go"></button><button class="ctl" id="dailySkip" type="button" data-i18n="daily.skip"></button></div></div>
     <button class="go" id="next" type="button">Sljedeća razina</button>
     <button class="share" id="share" type="button"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg><span data-i18n="win.share">Podijeli rezultat</span></button>
     <button class="link" id="watch" type="button" data-i18n="win.watch">Pogledaj najbolje rješenje</button>
@@ -618,7 +619,7 @@ let attemptReported = false;
 const sessions = {};
 const playSession = k => (sessions[k] = sessions[k] || { t0, hints: 0 });
 function reportPlay(kind, extra = {}) {
-  if (!API || !ctx || ctx.mode !== 'campaign') return;
+  if (!API || !ctx || ctx.mode !== 'campaign' || ctx.linked) return; // a level opened from a link out of order is not level data
   playSession(ctx.key);
   const headers = { 'Content-Type': 'application/json' };
   if (signedInNow()) headers.Authorization = 'Bearer ' + user.token;
@@ -633,6 +634,63 @@ function reportGuest() {
     endless: prog.endless.next - 1, daily: Object.keys(prog.daily).length,
   };
   fetch(API + '/api/guest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true }).catch(() => {});
+}
+// New player's path, for /admin: opened the game, first move, level 1 solved, level 3 solved,
+// daily puzzle opened, back on a later day. Only for a player who starts with no progress at all;
+// each step is sent once (the server keeps it once too), retried when back online. The source of
+// the first visit (utm_source, utm_campaign, referring domain, never the full address) comes from
+// the first page this browser opened (index.html or this one, topple-src). Anonymous like the
+// guest id, no IP or user agent stored (privatnost.html). Never stops the game if it fails.
+const FUNNEL = ['open', 'move', 'solve1', 'solve3', 'daily', 'return'];
+const localDay = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+let journey = store.get('journey', null); // { day: first local day, done: { step: day }, sent: [step] }
+function firstSource() {
+  try {
+    let s = store.get('src', null);
+    if (!s) {
+      const q = new URLSearchParams(location.search);
+      let ref = '';
+      try { const h = new URL(document.referrer).hostname; if (h && h !== location.hostname) ref = h; } catch (e) {}
+      s = { src: q.get('utm_source') || '', campaign: q.get('utm_campaign') || '', ref };
+      store.set('src', s);
+    }
+    return s;
+  } catch (e) { return {}; }
+}
+function journeyStart() {
+  try {
+    const src = firstSource();
+    if (journey) { if (localDay() > journey.day) step('return'); return flushJourney(); }
+    // Without working storage every visit would look like a new player: no path then.
+    try { localStorage.setItem('topple-probe', '1'); localStorage.removeItem('topple-probe'); } catch (e) { return; }
+    if (signedInNow() || store.get('importedName', '') || store.get('rules', false) || Object.keys(best).length
+      || prog.endless.next > 1 || Object.keys(prog.daily).length) return; // not a new player
+    journey = { day: localDay(), done: {}, sent: [], src };
+    step('open');
+  } catch (e) {}
+}
+function step(name) {
+  try {
+    if (!journey || journey.done[name]) return;
+    journey.done[name] = localDay(); store.set('journey', journey);
+    flushJourney();
+  } catch (e) {}
+}
+let flushing = false;
+async function flushJourney() {
+  if (!API || !journey || flushing) return;
+  flushing = true;
+  try {
+    for (const s of FUNNEL) {
+      if (!journey.done[s] || journey.sent.includes(s)) continue;
+      const body = { gid: guestId(), step: s, day: journey.done[s] };
+      if (s === 'open') Object.assign(body, { src: journey.src.src, campaign: journey.src.campaign, ref: journey.src.ref, bot: navigator.webdriver === true });
+      const r = await fetch(API + '/api/funnel', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), keepalive: true });
+      if (r.status === 429 || r.status >= 500) break; // try again later
+      journey.sent.push(s); store.set('journey', journey); // done, or refused for good (no endless retries)
+    }
+  } catch (e) {} // offline: the next start or 'online' sends the rest
+  flushing = false;
 }
 // Explains what needs an account and offers to sign in.
 function needAccount(what) {
@@ -786,8 +844,10 @@ function show(c) {
   showOnly(null);
   update();
   layout();
-  store.set('last', { mode: c.mode, key: c.key });
+  if (!c.linked) store.set('last', { mode: c.mode, key: c.key });
+  if (c.mode === 'daily') step('daily');
   plan = canPrefetch ? makePlan(blocks) : null; // start working out the solution in the background
+  if (coaching) coachStep(); // level 1 restarted while it is still being shown
   maybeIntro(c.level);
 }
 
@@ -826,10 +886,11 @@ let introBack = null; // what the "Razumijem" button returns to
 let started = false;  // the board loaded behind the start menu must not use up its intro
 // The rules pop up once, the first time a new player starts a puzzle (players who
 // already solved something or opened "How to play" have seen them).
-let rulesSeen = store.get('rules', false) || Object.keys(best).length > 0;
+// A signed-in player is not new, even on a new device before the progress arrives from the server.
+let rulesSeen = store.get('rules', false) || Object.keys(best).length > 0 || signedInNow();
 function maybeIntro(level) {
   if (!started) return;
-  if (!rulesSeen) {
+  if (!rulesSeen && !(ctx && ctx.linked)) { // a level opened from a link gets only its new block types
     rulesSeen = true; store.set('rules', true);
     const types = TYPE_ORDER.filter(t => level.blocks.some(b => b[3] === t));
     for (const t of types) if (!seen.includes(t)) seen.push(t);
@@ -928,6 +989,7 @@ function onKey(e, k) {
 function commit(k, d, travel) {
   clearHint();
   if (!attemptReported && !watching) { attemptReported = true; reportPlay('start'); } // an attempt counts once a block moves
+  if (!watching) step('move');
   busy = true;
   hist.push(blocks.map(b => ({ ...b })));
   moveLog.push([k, d]);
@@ -1020,9 +1082,12 @@ function win() {
   const opt = ctx.level.opt, m = hist.length, timeMs = Date.now() - t0;
   const unlockedBefore = SKINS.filter(skinUnlocked).map(x => x.id);
   reportPlay('solve', { moves: hist.length, timeMs: Date.now() - playSession(ctx.key).t0, hints: playSession(ctx.key).hints });
+  if (ctx.mode === 'campaign' && (ctx.key === 0 || ctx.key === 2)) step(ctx.key === 0 ? 'solve1' : 'solve3');
   const achBefore = earned();
-  if (ctx.mode === 'campaign' && !ctx.hinted && !nohint.includes(ctx.key)) { nohint.push(ctx.key); store.set('nohint', nohint); }
-  const s = record(ctx.mode, ctx.key, moveLog.slice(), timeMs);
+  if (ctx.mode === 'campaign' && !ctx.linked && !ctx.hinted && !nohint.includes(ctx.key)) { nohint.push(ctx.key); store.set('nohint', nohint); }
+  // A level opened from a link before the player got there counts nowhere (no stars, no unlock, no
+  // leaderboard) until it is reached and solved the usual way.
+  const s = ctx.linked ? starsFor(m, opt) : record(ctx.mode, ctx.key, moveLog.slice(), timeMs);
   $('par').textContent = opt; $('par').title = '';
   if (s === 3 || ctx.mode === 'daily') confetti();
   const achNew = earned().filter(id => !achBefore.includes(id));
@@ -1033,7 +1098,7 @@ function win() {
   $('winStreak').hidden = st < 2;
   if (st >= 2) $('winStreak').textContent = t('streak.win', { n: st });
   lastWin = { mode: ctx.mode, key: ctx.key, moves: hist.length, opt: ctx.level.opt, timeMs };
-  askReview(ctx.mode === 'daily' ? st >= 3 : ctx.mode === 'campaign' && ctx.key >= 9 && s === 3);
+  askReview(ctx.mode === 'daily' ? st >= 3 : ctx.mode === 'campaign' && !ctx.linked && ctx.key >= 9 && s === 3);
   gameCenter();
   const fresh = SKINS.filter(x => skinUnlocked(x) && !unlockedBefore.includes(x.id));
   reportGuest();
@@ -1047,10 +1112,11 @@ function win() {
     $('winTitle').textContent = s === 3 ? t('win.perfect') : t('win.out');
     $('winText').textContent = (s === 3 ? t('win.exact', { n: m, moves: potez(m) }) : t('win.more', { n: m, moves: potez(m), opt }))
       + (c.mode === 'daily' ? t('win.time', { t: fmtTime(timeMs) }) : '')
-      + (!signedInNow() && c.mode !== 'campaign' ? t('win.guest') : '');
+      + (!signedInNow() && c.mode !== 'campaign' ? t('win.guest') : '') + (c.linked ? t('link.note') : '');
     $('retry').hidden = s === 3;
     $('watch').hidden = c.mode === 'daily'; // no solutions for the daily puzzle, it has a leaderboard
     $('next').textContent = c.mode === 'daily' ? (CG ? t('win.menu') : t('win.board')) : c.mode === 'endless' ? t('win.nextPuzzle')
+      : c.linked ? t(Object.keys(best).length ? 'link.continue' : 'link.start')
       : c.key === LEVELS.length - 1 ? t('win.allLevels') : t('win.nextLevel');
     // itch.io: some browsers wipe the storage of a game in a frame when they close, so guests are
     // told once how to keep their progress: sign in, or move it to topple.rdd.software (#import=).
@@ -1078,6 +1144,10 @@ function win() {
       $('testJoin').onclick = () => { store.set('testInvite', { n: 2, at: Date.now(), done: true }); };
       $('testLater').onclick = () => { $('winTest').hidden = true; };
     }
+    // After level 3, once: today's daily puzzle, which the player can skip (the menu has it too).
+    const offerDaily = !saveTip && !invite && c.mode === 'campaign' && c.key === 2 && !store.get('dailyOffer', false) && !prog.daily[today()];
+    $('winDaily').hidden = !offerDaily;
+    if (offerDaily) store.set('dailyOffer', true);
     showOnly('winBox');
     $('next').focus({ preventScroll: true });
   }, 650);
@@ -1486,10 +1556,16 @@ function makePlan(bs) {
   return p;
 }
 // --- first level: shows each move of the shortest solution with a moving finger ----------
-let coaching = false;
-function coachStep() {
+// Level 1 for a new player: a finger shows the first move, with one short sentence. The help goes
+// away as soon as the player moves; only if the next move does not come within a few seconds does
+// the finger show it again, so nobody is left stuck.
+let coaching = false, coachTimer = 0;
+const COACH_WAIT = 8000;
+function coachStep(now = !hist.length) {
+  clearTimeout(coachTimer);
   clearHint();
   if (!coaching || !ctx || won_ || ctx.mode !== 'campaign' || ctx.key !== 0) { coaching = false; return; }
+  if (!now) { $('hint').textContent = t('hint.0'); coachTimer = setTimeout(() => coachStep(true), COACH_WAIT); return; }
   const path = solvePath(blocks.map(b => ({ ...b })), ctx.level.exit);
   if (!path || !path.length) { coaching = false; return; }
   const [b, d] = path[0], bl = blocks[b];
@@ -1919,12 +1995,16 @@ $('undo').onclick = () => {
   if (busy || !hist.length || won_) return;
   blocks.splice(0, blocks.length, ...hist.pop()); moveLog.pop();
   place(160); update(); fx.undo();
+  if (coaching) coachStep();
 };
 $('reset').onclick = () => { if (!busy && ctx) { stopWatch(); show(ctx); } };
 $('retry').onclick = () => { stopWatch(); show(ctx); };
+$('dailyGo').onclick = () => { $('winDaily').hidden = true; openDaily(); };
+$('dailySkip').onclick = () => { $('winDaily').hidden = true; };
 $('next').onclick = () => {
   if (ctx.mode === 'daily') return CG ? openMenu() : openBoard('daily');
   if (ctx.mode === 'endless') return openEndless();
+  if (ctx.linked) return openCampaign(furthest()); // from a link: level 1 for a new player, else where they are
   if (ctx.key === LEVELS.length - 1) openLevels();
   else if (!unlocked(ctx.key + 1) && !fullAccess()) needAccount(t('guest.levelsDone', { n: GUEST.levels }));
   else openCampaign(ctx.key + 1);
@@ -2009,7 +2089,17 @@ const unlock = () => { ToppleAudio.unlock(); removeEventListener('pointerdown', 
 addEventListener('pointerdown', unlock, true);
 addEventListener('keydown', unlock, true);
 
+// The furthest level the player can play now (level 1 for a new player).
+function furthest() { let i = 0; for (let k = 0; k < LEVELS.length; k++) if (unlocked(k)) i = k; return i; }
+// ?level=N in the address: a level number from 1 to the last one, else nothing.
+const linkKey = (() => {
+  try {
+    const v = new URLSearchParams(location.search).get('level');
+    return /^[1-9][0-9]{0,3}$/.test(v || '') && LEVELS[Number(v) - 1] ? Number(v) - 1 : null;
+  } catch (e) { return null; }
+})();
 function start() {
+  journeyStart(); // before anything below marks the player as not new
   refreshHints();
   ToppleI18n.apply();
   $('langRow').appendChild(ToppleI18n.picker());
@@ -2019,10 +2109,14 @@ function start() {
   setToggle('tSfx', settings.sfx); setToggle('tMusic', settings.music); setToggle('tTarget', !!settings.target);
   // Board behind the menu: continue where the player left off.
   const last = store.get('last', null);
-  let i = 0;
-  for (let k = 0; k < LEVELS.length; k++) if (unlocked(k)) i = k;
+  let i = furthest();
   if (last && last.mode === 'campaign' && LEVELS[last.key] && unlocked(last.key)) i = last.key;
-  openCampaign(i);
+  // igra.html?level=N (links in social posts): that level at once, even if it is still locked;
+  // playing it unlocks nothing (see win). Anything else in the address is the usual start.
+  if (linkKey !== null) {
+    if (unlocked(linkKey)) openCampaign(linkKey);
+    else show({ mode: 'campaign', key: linkKey, level: LEVELS[linkKey], linked: true });
+  } else openCampaign(i);
   setTimeout(gameCenter, 3000); // after the first sync
   native({ type: 'plus', action: 'status' }); // Topple Plus owned? (app only)
   if (APP) native({ type: 'ad', action: 'status' }); // ads ready, privacy settings needed? (also asks for consent)
@@ -2030,17 +2124,19 @@ function start() {
   if (resetToken && API) openReset('new');
   // A player moved from an old address is offered the sign-in once; nobody else gets it at the start.
   else if (!signedInNow() && store.get('importedName', '') && !store.get('asked', false) && !CG) openLogin();
-  else if (rulesSeen) openMenu(); // a new player goes straight into the guided level 1; sign-in is in the menu
+  // A new player goes straight into the guided level 1 and the menu does not open by itself until
+  // level 3 is solved (it is one tap away, sign-in included); signed-in players get it as before.
+  else if (linkKey === null && rulesSeen && (signedInNow() || Object.keys(best).length >= 3)) openMenu();
   cg(sdk => sdk.game.loadingStop());
   started = true;
-  if (!rulesSeen && !resetToken && ctx && ctx.key === 0) maybeIntro(LEVELS[0]); // a new player: the guided first level (under the menu or sign-in, if open)
+  if (!resetToken && ctx && (ctx.linked || (!rulesSeen && ctx.key === 0))) maybeIntro(ctx.level); // a new player: the guided first level (under the menu or sign-in, if open)
   reportGuest(); // count this visit if playing without an account
   sync();
 }
 start();
 // Offline play: the service worker keeps the game files; results go to the server when the connection is back.
 if ('serviceWorker' in navigator && location.protocol !== 'file:' && !TOPPLE_IN_APP && !PORTAL) navigator.serviceWorker.register('sw.js').catch(() => {});
-window.addEventListener('online', () => { sync(); reportGuest(); });
+window.addEventListener('online', () => { sync(); reportGuest(); flushJourney(); });
 </script>
 </body>
 </html>

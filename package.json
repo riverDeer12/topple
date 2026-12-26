@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node tools/test-core.js && node tools/test-content.js && node tools/test-units.js",
     "test:server": "node tools/test-server.js && node tools/test-gdrive.js",
+    "test:browser": "node tools/test-browser.js",
     "verify": "node tools/verify-levels.js",
     "generate": "node tools/generate-levels.js && node tools/verify-levels.js",
     "puzzles": "node tools/generate-puzzles.js",

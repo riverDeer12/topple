@@ -15,6 +15,7 @@ Priručnik za igrače (i kratko za vlasnika igre) o tome kako se igra Topple i g
    - [3.6 Zvuk i glazba](#36-zvuk-i-glazba)
    - [3.7 Profil: promjena imena, e-maila i lozinke](#37-profil-promjena-imena-e-maila-i-lozinke)
    - [3.8 Odjava i brisanje računa](#38-odjava-i-brisanje-računa)
+   - [3.9 Poveznica na razinu](#39-poveznica-na-razinu)
 4. [Igrač](#4-igrač)
    - [4.1 Ekran igre i izbornik](#41-ekran-igre-i-izbornik)
    - [4.2 Pravila igre](#42-pravila-igre)
@@ -68,7 +69,7 @@ Početna stranica (topple.rdd.software) prikazuje ljestvice uživo, pravila, vrs
 
 ## 3. Prvi koraci
 
-Kad prvi put otvoriš igru, odmah te čeka prva razina. Prst na ploči pokazuje koji blok povući i kamo („Dovedi crveni blok do strelice desno. Povuci označeni blok do obrisa.”). Pravila su uvijek dostupna pod gumbom **?** u gornjem desnom kutu.
+Kad prvi put otvoriš igru, odmah te čeka prva razina. Prst na ploči pokazuje koji blok povući i kamo („Povuci označeni blok do obrisa.”). Čim povučeš potez, pomoć nestaje; ako nekoliko sekundi ne napraviš sljedeći, prst ga opet pokaže. Izbornik se sam ne otvara dok ne riješiš 3. razinu, ali je uvijek pod gumbom **Izbornik**. Nakon 3. razine igra ti jednom ponudi dnevnu zagonetku (možeš odabrati „Kasnije”). Pravila su uvijek dostupna pod gumbom **?** u gornjem desnom kutu.
 
 Kad se igri vratiš, otvori se **Izbornik**, a ploča iza njega je razina na kojoj si stao.
 
@@ -175,6 +176,10 @@ Ispod obrasca piše kako se možeš prijaviti na drugim uređajima (korisničko 
 3. Dodirni **Trajno izbriši račun**.
 
 Brišu se račun, rezultati, mjesta na ljestvicama i prijatelji. To se ne može poništiti. Napredak na tom uređaju ostaje i možeš nastaviti kao gost. Kupnja Topple Plus ostaje na tvom Apple ili Google računu. Detalji o tome što se briše i što ostaje su na stranici „Brisanje računa” (`brisanje-racuna.html`); račun se može izbrisati i e-mailom na info@rdd.software.
+
+### 3.9 Poveznica na razinu
+
+Adresa `https://topple.rdd.software/igra.html?level=N` (npr. `?level=14` u objavi na društvenim mrežama) odmah otvara razinu N, i kad je igraču još zaključana. Takva igra se ne sprema: ne daje zvjezdice, ne otključava druge razine i ne ide na ljestvicu, dok igrač do te razine ne dođe redom. Nakon pobjede igra nudi 1. razinu (novom igraču) ili njegovu najdalju razinu. Neispravan broj otvara igru normalno. Za objave su najbolje razine 1–10, jer ih gosti smiju i nastaviti igrati.
 
 ---
 
@@ -529,12 +534,13 @@ Administratorski račun nije isti kao račun igrača; postavlja ga vlasnik na se
 | Trenutno igraju | prijavljeni i gosti aktivni u zadnjih 15 minuta |
 | Registrirani igrači | ukupno, novi u zadnja 24 h i koliko ih ima Topple Plus |
 | Gosti bez računa | ukupno i novi u zadnja 24 h |
-| Gosti koji su napravili račun | broj i postotak svih gostiju |
+| Gosti koji su napravili račun | broj ljudi koji su prvo igrali kao gost pa napravili račun, postotak svih gostiju i broj uređaja spojenih s računima pri prijavi (svaki preglednik, mobitel i instalacija aplikacije ima svoj gostov ID, pa je taj broj veći) |
 | Aktivni danas | igrači i gosti |
 | Dnevna zagonetka danas | koliko je prijavljenih igrača riješilo današnju |
 
 ### Odjeljci
 
+- **Put novog igrača** — koliko je novih gostiju otvorilo igru, povuklo prvi potez, riješilo 1. i 3. razinu, otvorilo dnevnu zagonetku, napravilo račun i vratilo se sljedeći ili neki kasniji dan, s postotkom; filtri za datum prvog posjeta, izvor (`utm_source` ili domena) i platformu, botovi u zasebnom stupcu.
 - **Aktivnost po razdobljima** — aktivni i novi igrači i gosti za 24 sata, 7 i 30 dana.
 - **Riješeno ukupno** — razine, dnevne i beskonačne zagonetke (samo prijavljeni igrači) i posjete gostiju.
 - **Novi gosti po danu**, **Novi igrači po danu**, **Igrači koji su nešto riješili** — stupčasti grafovi po danu do danas (prijeđi mišem preko stupca za broj).
