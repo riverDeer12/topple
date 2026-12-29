@@ -31,7 +31,11 @@ function metrics(level, cap = 300000) {
   const chance = i => { if (dist[i] === 0) return 1; if (!pMemo.has(i)) pMemo.set(i, onPath(i).reduce((t, j) => t + chance(j), 0) / adj[i].length); return pMemo.get(i); };
   const ways = i => { if (dist[i] === 0) return 1; if (!nMemo.has(i)) nMemo.set(i, onPath(i).reduce((t, j) => t + ways(j), 0)); return nMemo.get(i); };
   const dead = dist.filter(d => d === Infinity).length;
+  // Chance that a player who tries moves at random is on a board that cannot be won any more
+  // within 3 moves: closer to how a level feels than the share of all positions.
+  const lost = (i, d) => dist[i] === 0 ? 0 : dist[i] === Infinity ? 1 : !d ? 0 : adj[i].reduce((t, j) => t + lost(j, d - 1), 0) / adj[i].length;
   return {
+    stuck: lost(0, 3),
     opt: dist[0], states: n, dead, deadShare: dead / n,
     firstMoves: adj[0].length, optimalFirst: onPath(0).length, losingFirst: adj[0].filter(j => dist[j] === Infinity).length,
     solutions: dist[0] === Infinity ? 0 : ways(0), randomChance: dist[0] === Infinity ? 0 : chance(0),
@@ -50,6 +54,6 @@ if (require.main === module) {
     if (!m) { console.log(`Razina ${k}: previše stanja za mjerenje`); continue; }
     console.log(`Razina ${k}: cilj ${m.opt}, ${m.blocks} blokova (${m.types}), ${m.states} stanja, ${pct(m.deadShare)} bez izlaza, `
       + `prvi potezi ${m.optimalFirst} dobra / ${m.losingFirst} gubi / ${m.firstMoves} ukupno, ${m.solutions} najkraćih rješenja, `
-      + `nasumičnom igraču ${pct(m.randomChance)}`);
+      + `nasumičnom igraču ${pct(m.randomChance)}, zaglavi u 3 nasumična poteza ${pct(m.stuck)}`);
   }
 }
