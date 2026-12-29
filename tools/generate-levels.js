@@ -12,6 +12,7 @@ const fs = require('fs');
 const path = require('path');
 const C = require('../web/core.js');
 const G = require('../web/gen.js');
+const Q = require('./level-quality.js');
 
 const args = process.argv.slice(2);
 const onlyAt = args.indexOf('--only');
@@ -174,6 +175,13 @@ const SPECS = [
   { opt: 9, max: 12, n: 6, fixed: 1, ice: 1, spring: 2, arrow: 2 },
 ];
 
+// Quality rules (tools/level-quality.js): every mechanic on the board changes the solution, at most
+// one first move loses, a random player is not stuck too often. They hold for every level from
+// QUALITY_FROM on and for any spec with its own `quality` (rules to change, e.g. { maxStuck: 0.5 }).
+// Levels 1-120 were found before the rules and keep their boards (a rule would change them).
+const QUALITY_FROM = 120; // 0-based: level 121
+const rulesFor = (s, i) => s.quality || (i >= QUALITY_FROM ? {} : null);
+
 const make = spec => G.make(spec, ri);
 const needs = G.needs;
 
@@ -183,7 +191,7 @@ const cacheFile = (i, s, seedIn) => path.join(CACHE, `level-${i + 1}-${i >= INDE
 
 // Long searches save their progress (generator state + tries) every 25 tries, so a search
 // that is stopped (e.g. by a time limit) continues where it left off with the same result.
-const search = (s, progressFile) => {
+const search = (s, progressFile, rules) => {
   let startTries = 0;
   if (progressFile && fs.existsSync(progressFile)) {
     const p = JSON.parse(fs.readFileSync(progressFile, 'utf8'));
@@ -191,7 +199,10 @@ const search = (s, progressFile) => {
     console.log(`Razina: nastavljam od ${startTries}. pokušaja`);
   }
   const onTry = progressFile ? t => { if (t % 25 === 0 && t > startTries) fs.writeFileSync(progressFile, JSON.stringify({ seed, tries: t })); } : undefined;
-  return G.search(s, ri, { startTries, onTry });
+  let res = G.search(s, ri, { startTries, onTry });
+  // A board that breaks a rule is skipped and the search goes on from the same random stream.
+  while (rules && res.level && Q.check(res.level, rules).length) res = G.search(s, ri, { startTries: res.tries, onTry });
+  return res;
 };
 
 const out = [];
@@ -215,7 +226,7 @@ for (let i = 0; i < Math.min(SPECS.length, upto); i++) {
   const t0 = Date.now();
   // Only independent levels (own seed, mulberry32) can resume: their state is just `seed`.
   const progressFile = i >= INDEPENDENT_FROM ? file.replace(/\.json$/, '.progress') : null;
-  const { level, tries } = search(s, progressFile);
+  const { level, tries } = search(s, progressFile, rulesFor(s, i));
   if (!level) { console.error(`Nema razine ${i + 1} za cilj ${s.opt} nakon ${tries} pokušaja.`); process.exit(1); }
   fs.writeFileSync(file, JSON.stringify({ seedOut: seed, level }));
   if (progressFile) fs.rmSync(progressFile, { force: true });

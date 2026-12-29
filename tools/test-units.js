@@ -457,6 +457,15 @@ const tests = {
     for (const e of ['ana@example.com', 'a.b+c@mail.example.co']) assert.ok(S.EMAIL_RE.test(e), e);
     for (const e of ['ana', 'ana@example', 'ana@@example.com', 'a na@example.com', '@example.com', 'ana@example.c']) assert.ok(!S.EMAIL_RE.test(e), e);
   },
+  'level quality rules: the replaced boards fail them, their replacements pass'() {
+    const Q = require('./level-quality.js'), LEVELS = require('../web/levels.js'), { RETIRED } = require('../server/server.js');
+    assert.deepStrictEqual(Q.check(RETIRED[5][0]), ['blok i ne mijenja rješenje'], 'old level 5: the ice did not matter');
+    assert.ok(Q.check(RETIRED[6][0]).some(x => /prvih poteza gubi/.test(x)), 'old level 6: six first moves lose');
+    assert.ok(Q.check(RETIRED[7][0]).length >= 2);
+    for (const k of [5, 6, 7]) assert.deepStrictEqual(Q.check(LEVELS[k - 1]), [], 'new level ' + k);
+    assert.deepStrictEqual(Q.check({ ...LEVELS[5], opt: 4 }), ['cilj 4, a solver kaže 5']);
+    assert.deepStrictEqual(Q.check(LEVELS[4], { needs: ['h'] }), ['nema bloka h']);
+  },
   'levels 5, 7, 8: solvable, target is the true minimum, the ice changes the solution'() {
     const C = require('../web/core.js'), G = require('../web/gen.js'), LEVELS = require('../web/levels.js'), metrics = require('./level-metrics.js');
     for (const [k, opt] of [[5, 4], [7, 5], [8, 6]]) {
