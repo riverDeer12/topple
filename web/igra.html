@@ -196,6 +196,7 @@ button.share svg { width: 18px; height: 18px; fill: none; stroke: currentColor; 
 .hintbtn .badge { position: absolute; top: -5px; right: -6px; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box; border-radius: 9px; background: var(--hero); color: #fff; font: 600 .68rem/18px var(--body); }
 .blk.hinted .face { box-shadow: 0 0 0 3px var(--gold), 0 0 14px 2px var(--gold); animation: hintpulse 1s ease-in-out infinite; }
 @keyframes hintpulse { 50% { filter: brightness(1.12); } }
+.ctl.pulse { outline: 3px solid var(--gold); outline-offset: 2px; animation: hintpulse 1s ease-in-out infinite; }
 .ghost { position: absolute; left: 0; top: 0; box-sizing: border-box; border-radius: 9px; border: 3px dashed var(--gold); pointer-events: none; opacity: .9; }
 .adsim { font: 600 2.4rem var(--mono); color: var(--hero); }
 .help:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
@@ -1564,10 +1565,14 @@ const COACH_WAIT = 8000;
 function coachStep(now = !hist.length) {
   clearTimeout(coachTimer);
   clearHint();
+  $('undo').classList.remove('pulse');
   if (!coaching || !ctx || won_ || ctx.mode !== 'campaign' || ctx.key !== 0) { coaching = false; return; }
-  if (!now) { $('hint').textContent = t('hint.0'); coachTimer = setTimeout(() => coachStep(true), COACH_WAIT); return; }
   const path = solvePath(blocks.map(b => ({ ...b })), ctx.level.exit);
-  if (!path || !path.length) { coaching = false; return; }
+  // Most first moves with the red block lose level 1 (gravity cannot be undone): say so at once and
+  // point at Undo, instead of leaving a new player on a board that cannot be won.
+  if (!path) { $('hint').textContent = t('coach.stuck'); $('undo').classList.add('pulse'); return; }
+  if (!path.length) { coaching = false; return; }
+  if (!now) { $('hint').textContent = t('hint.0'); coachTimer = setTimeout(() => coachStep(true), COACH_WAIT); return; }
   const [b, d] = path[0], bl = blocks[b];
   els[b].classList.add('hinted');
   const g = document.createElement('div');
