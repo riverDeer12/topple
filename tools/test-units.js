@@ -457,6 +457,17 @@ const tests = {
     for (const e of ['ana@example.com', 'a.b+c@mail.example.co']) assert.ok(S.EMAIL_RE.test(e), e);
     for (const e of ['ana', 'ana@example', 'ana@@example.com', 'a na@example.com', '@example.com', 'ana@example.c']) assert.ok(!S.EMAIL_RE.test(e), e);
   },
+  'levels 5, 7, 8: solvable, target is the true minimum, the ice changes the solution'() {
+    const C = require('../web/core.js'), G = require('../web/gen.js'), LEVELS = require('../web/levels.js'), metrics = require('./level-metrics.js');
+    for (const [k, opt] of [[5, 4], [7, 5], [8, 6]]) {
+      const L = LEVELS[k - 1], start = C.settle(C.fromLevel(L.blocks));
+      assert.strictEqual(C.key(start), C.key(C.fromLevel(L.blocks)), `level ${k}: nothing falls before the first move`);
+      assert.strictEqual(C.solve(start.map(b => ({ ...b })), L.exit, 2e6), opt, `level ${k}: same target as the old board`);
+      assert.ok(G.needs(start, L.exit, opt, 'i', 2e6), `level ${k}: with plain blocks for ice the answer would differ`);
+      const m = metrics(L);
+      assert.strictEqual(m.types, 'finr'); assert.ok(m.losingFirst <= 1, `level ${k}: at most one first move that loses`);
+    }
+  },
   'level 9: solvable, target is the true minimum, forgiving (replaced 2026-12-29)'() {
     const C = require('../web/core.js'), LEVELS = require('../web/levels.js'), metrics = require('./level-metrics.js');
     const L = LEVELS[8], start = C.settle(C.fromLevel(L.blocks));

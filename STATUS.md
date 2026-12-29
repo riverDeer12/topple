@@ -5,19 +5,19 @@
 - **Projekt:** Topple
 - **Klijent:** Vlastiti proizvod
 - **Status:** Aktivan
-- **Verzija:** iOS 1.6 (1.7 u App Store Connectu) · Android 1.0 (210) · web, itch.io
+- **Verzija:** iOS 1.7 u App Storeu (1.8 šalje se u App Store Connect) · Android 1.0 (novi build u zatvorenom testiranju) · web, itch.io
 - **Zadnje ažurirano:** 2026-12-29
 
 ## Zadnje isporučeno
+- 2026-12-29 Razine 5, 7 i 8: led je sada nužan za rješenje (prije nije bio ni u jednoj razini prvog poglavlja); iOS 1.8 i novi Android build
 - 2026-12-29 Razina 1: pogrešan potez crvenim odmah dobiva poruku i istaknut gumb Vrati (prije je pomoć nestala)
 - 2026-12-29 Nova razina 9 (isti cilj 5; stara je imala 92 % stanja bez izlaza), server prijelazno prima i staru ploču
 - 2026-12-25 /admin: „Gosti koji su napravili račun” broji ljude, ne uređaje spojene pri prijavi (na grani, nije objavljeno)
 - 2026-12-25 Poveznica igra.html?level=N otvara razinu odmah, bez spremanja i otključavanja (na grani, nije objavljeno)
 - 2026-12-25 Nova razina 6 (isti cilj 5, kamen; bez stanja iz kojih se ne može pobijediti, stara je imala 89 %), novi savjet, server prijelazno prima i rješenja stare ploče (na grani, nije objavljeno)
-- 2026-12-24 Prvi posjet: uputa u jednoj rečenici, pomoć nestaje nakon poteza, izbornik se ne otvara sam do 3. razine, ponuda dnevne nakon 3. razine, testovi u pregledniku (na grani, nije objavljeno)
 
 ## Čeka
-- Na Claudeu: oko dva mjeseca nakon iOS i Android builda s novim razinama 6 i 9 maknuti njihove stare ploče iz `RETIRED` u server.js.
+- Na Claudeu: oko dva mjeseca nakon iOS i Android builda s novim razinama 5–9 maknuti njihove stare ploče iz `RETIRED` u server.js.
 - iOS 1.7 (140) je u App Store Connectu s tekstovima: vlasnik klikne Add for Review i pošalje na pregled.
 - Android: skupiti barem 12 testera koji ostanu u zatvorenom testiranju 14 dana zaredom, zatim Apply for production (vlasnik).
 - Društvene mreže: Instagram ima poveznicu na igru u profilu; TikTok ima adresu igre u opisu kao tekst, klikabilna poveznica traži poslovni račun koji TikTok zasad ne dopušta; X nije u Metricoolu (plaćeni dodatak), objave idu zakazanim zadacima: aplikacija Claude i Chrome moraju biti otvoreni, X prijavljen kao @topplegame.
