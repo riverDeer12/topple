@@ -61,8 +61,8 @@ UGODNO IGRANJE
 
 Može se igrati i bez računa, kao gost.
 
-**Što je novo (1.7):**
-Lakši kraj prvog poglavlja. Podijeljeni rezultat sada ima kvadratiće za svaki potez, kao u Wordleu. Profil prepoznaje prijavu s Appleom, a opis savjeta je jasniji.
+**Što je novo (1.8):**
+Lakše i jasnije prvo poglavlje: nove razine 5 do 9, a led sada stvarno mijenja rješenje. Na prvoj razini igra odmah kaže kad pogrešan potez zatvori put i pokaže gumb „Vrati”. Nakon treće razine čeka te dnevna zagonetka.
 
 ---
 
@@ -112,8 +112,8 @@ EASY TO ENJOY
 
 You can also play as a guest, without an account.
 
-**What's New (1.7):**
-An easier end to the first chapter. Shared results now show a square for every move, Wordle-style. Your profile recognises Sign in with Apple, and the hints description is clearer.
+**What's New (1.8):**
+A smoother, clearer first chapter: new levels 5 to 9, and the ice now really changes the solution. On the first level the game tells you right away when a move closes the way and points to the Undo button. After level 3 the daily puzzle is waiting for you.
 
 ---
 
@@ -163,8 +163,8 @@ GIOCO PIACEVOLE
 
 Si può giocare anche come ospite, senza account.
 
-**Novità (1.7):**
-Un finale più facile per il primo capitolo. Il risultato condiviso ora mostra un quadratino per ogni mossa, come in Wordle. Il profilo riconosce l’accesso con Apple e la descrizione dei suggerimenti è più chiara.
+**Novità (1.8):**
+Un primo capitolo più scorrevole e chiaro: nuovi livelli dal 5 al 9, e ora il ghiaccio cambia davvero la soluzione. Nel primo livello il gioco ti avvisa subito quando una mossa chiude la strada e indica il pulsante Annulla. Dopo il livello 3 ti aspetta il rompicapo del giorno.
 
 ---
 
@@ -214,5 +214,5 @@ ENTSPANNT SPIELEN
 
 Du kannst auch als Gast ohne Konto spielen.
 
-**Neuigkeiten (1.7):**
-Ein leichteres Ende des ersten Kapitels. Geteilte Ergebnisse zeigen jetzt ein Kästchen für jeden Zug, wie bei Wordle. Dein Profil erkennt die Anmeldung mit Apple, und die Beschreibung der Tipps ist klarer.
+**Neuigkeiten (1.8):**
+Ein runderes, klareres erstes Kapitel: neue Level 5 bis 9, und das Eis verändert jetzt wirklich die Lösung. Im ersten Level sagt dir das Spiel sofort, wenn ein Zug den Weg versperrt, und zeigt auf „Zurück“. Nach Level 3 wartet das Tagesrätsel auf dich.
