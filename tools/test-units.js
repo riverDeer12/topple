@@ -477,7 +477,7 @@ const tests = {
       assert.strictEqual(m.types, 'finr'); assert.ok(m.losingFirst <= 1, `level ${k}: at most one first move that loses`);
     }
   },
-  'level 9: solvable, target is the true minimum, forgiving (replaced 2026-12-29)'() {
+  'level 9: solvable, target is the true minimum, forgiving, the ice changes the solution (2026-12-30)'() {
     const C = require('../web/core.js'), LEVELS = require('../web/levels.js'), metrics = require('./level-metrics.js');
     const L = LEVELS[8], start = C.settle(C.fromLevel(L.blocks));
     assert.strictEqual(C.key(start), C.key(C.fromLevel(L.blocks)), 'nothing falls before the first move');
@@ -486,7 +486,8 @@ const tests = {
     assert.ok(C.won(s, L.exit));
     const m = metrics(L);
     assert.strictEqual(m.opt, 5, 'same target as the old board, so stars mean the same');
-    assert.ok(m.losingFirst <= 1 && m.deadShare < 0.3, 'old board: 92% of positions could not be won');
+    assert.ok(m.losingFirst <= 1 && m.stuck < 0.3, 'the board before 2026-12-29: stuck within 3 moves 47%');
+    assert.deepStrictEqual(require('./level-quality.js').check(L, { needs: ['i'] }), []);
     assert.strictEqual(m.types, 'finr', 'same block types as before');
   },
   'level 6: solvable, target is the true minimum, no first move or position that cannot be won'() {

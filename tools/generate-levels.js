@@ -249,6 +249,8 @@ for (const [a, b] of SWAPS) if (out[a - 1] && out[b - 1]) [out[a - 1], out[b - 1
 // 9 (2026-12-29): the board moved here from level 21 on 2026-11-26 had 92% of its positions that
 // cannot be won, and a player trying moves got stuck within 3 of them almost every other time (47%);
 // its ice did not change the solution. The new one keeps the target (5) and block types; 26% and 17%.
+// 9 again (2026-12-30): in that board the ice did not change the solution either. This one (found with
+// tools/find-board.js) opens with the ice sliding to the wall; 38% dead positions, stuck 21%.
 // 5, 7, 8 (2026-12-29): gen.search only checks that an ice block can move, so the ice changed the
 // solution in none of the chapter 1 levels (and in 11 of all 89 with ice). Level 5 brings in the
 // ice; it and levels 7 and 8 now need it, with the same targets and block types.
@@ -256,7 +258,7 @@ const REPLACE = {
   5: {"exit":5,"opt":4,"blocks":[[1,3,2,"f"],[0,2,2,"r"],[2,2,2,"i"],[5,5,1,"i"],[4,7,2,"n"],[1,7,1,"n"],[5,6,1,"n"]]},
   7: {"exit":4,"opt":5,"blocks":[[3,6,2,"f"],[3,3,2,"f"],[3,2,2,"r"],[4,5,2,"i"],[1,7,3,"n"],[1,5,3,"n"],[1,4,1,"n"],[5,3,1,"n"],[0,7,1,"n"],[5,4,1,"n"]]},
   8: {"exit":6,"opt":6,"blocks":[[2,4,1,"f"],[0,2,2,"r"],[2,5,3,"i"],[2,2,1,"n"],[3,6,3,"n"],[3,7,2,"n"],[3,4,3,"n"],[1,3,2,"n"],[1,7,1,"n"]]},
-  9: {"exit":7,"opt":5,"blocks":[[2,5,2,"f"],[2,3,2,"r"],[3,7,1,"i"],[5,7,1,"n"],[4,6,2,"n"],[3,4,2,"n"]]},
+  9: {"exit":7,"opt":5,"blocks":[[0,5,2,"f"],[4,4,2,"r"],[3,6,3,"i"],[4,7,2,"n"],[0,7,1,"n"],[4,5,1,"n"],[3,5,1,"n"]]},
   6: {"exit":5,"opt":5,"blocks":[[1,4,2,"f"],[3,5,1,"f"],[1,3,2,"r"],[2,7,3,"n"],[1,6,2,"n"],[4,3,1,"n"],[4,4,1,"n"],[4,6,1,"n"],[4,5,2,"n"],[0,7,2,"n"]]},
 };
 for (const [n, level] of Object.entries(REPLACE)) if (out[n - 1]) out[n - 1] = level;
