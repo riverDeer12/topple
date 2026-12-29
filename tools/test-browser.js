@@ -107,6 +107,22 @@ function serve() {
     assert.deepStrictEqual(await overlays(page), [], 'no menu after level 1');
     await page.context().close();
   });
+  await test('new player who drags the red block left on level 1: told at once that it is stuck, Undo points the way back', async () => {
+    const page = await open();
+    await page.evaluate(() => commit(0, -1, 1)); // the red block falls next to a block it cannot pass
+    await settle(page); await page.waitForTimeout(300);
+    assert.strictEqual(await page.textContent('#hint'), await page.evaluate(() => t('coach.stuck')));
+    assert.ok(await page.evaluate(() => document.getElementById('undo').classList.contains('pulse')));
+    assert.ok(!(await hand(page)));
+    await page.click('#undo'); await settle(page); await page.waitForTimeout(300);
+    assert.ok(!(await page.evaluate(() => document.getElementById('undo').classList.contains('pulse'))));
+    assert.ok(await hand(page), 'the finger shows the right first move again');
+    await dragToGhost(page);
+    await page.waitForSelector('#board .hand', { timeout: 9000 });
+    await dragToGhost(page);
+    await page.waitForFunction(() => !document.getElementById('winBox').hidden, null, { timeout: 8000 });
+    await page.context().close();
+  });
   await test('player with 1 level: no menu and no help, straight on with level 2', async () => {
     const page = await open({ storage: { 'topple-best': '{"0":3}' } });
     assert.deepStrictEqual(await overlays(page), []);
