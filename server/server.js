@@ -400,6 +400,7 @@ const genCache = new Map();
 // app builds with the new board are out.
 const RETIRED = {
   6: [{"exit":7,"opt":5,"blocks":[[0,3,2,"f"],[2,3,2,"r"],[0,4,3,"n"],[2,7,1,"n"],[4,6,2,"n"],[1,7,1,"n"],[5,7,1,"n"],[2,5,2,"n"],[2,6,2,"n"]]}], // replaced 2026-12-25
+  9: [{"exit":7,"opt":5,"blocks":[[2,5,2,"f"],[3,3,2,"r"],[1,7,3,"i"],[5,7,1,"n"],[4,6,2,"n"],[2,6,2,"n"],[3,4,1,"n"],[0,4,3,"n"]]}], // replaced 2026-12-29
 };
 function puzzle(mode, key) {
   if (mode === 'campaign') return LEVELS[key - 1] || null;

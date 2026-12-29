@@ -457,6 +457,18 @@ const tests = {
     for (const e of ['ana@example.com', 'a.b+c@mail.example.co']) assert.ok(S.EMAIL_RE.test(e), e);
     for (const e of ['ana', 'ana@example', 'ana@@example.com', 'a na@example.com', '@example.com', 'ana@example.c']) assert.ok(!S.EMAIL_RE.test(e), e);
   },
+  'level 9: solvable, target is the true minimum, forgiving (replaced 2026-12-29)'() {
+    const C = require('../web/core.js'), LEVELS = require('../web/levels.js'), metrics = require('./level-metrics.js');
+    const L = LEVELS[8], start = C.settle(C.fromLevel(L.blocks));
+    assert.strictEqual(C.key(start), C.key(C.fromLevel(L.blocks)), 'nothing falls before the first move');
+    assert.strictEqual(C.solve(start.map(b => ({ ...b })), L.exit, 500000), L.opt);
+    let s = start; for (const m of C.solvePath(start, L.exit)) s = C.apply(s, m);
+    assert.ok(C.won(s, L.exit));
+    const m = metrics(L);
+    assert.strictEqual(m.opt, 5, 'same target as the old board, so stars mean the same');
+    assert.ok(m.losingFirst <= 1 && m.deadShare < 0.3, 'old board: 92% of positions could not be won');
+    assert.strictEqual(m.types, 'finr', 'same block types as before');
+  },
   'level 6: solvable, target is the true minimum, no first move or position that cannot be won'() {
     const C = require('../web/core.js'), LEVELS = require('../web/levels.js'), metrics = require('./level-metrics.js');
     const L = LEVELS[5], start = C.settle(C.fromLevel(L.blocks));

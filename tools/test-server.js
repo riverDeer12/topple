@@ -146,7 +146,8 @@ function solution(level) {
     r = await call('/api/score', { mode: 'campaign', level: 6, moves: solution(LEVELS[5]) }, ana); assert.strictEqual(r.status, 200);
     r = await call('/api/score', { mode: 'campaign', level: 6, moves: [[0, 1]] }, ana); assert.strictEqual(r.status, 422);
     r = await call('/api/score', { mode: 'campaign', level: 7, moves: oldSol }, ana); assert.strictEqual(r.status, 422); // only for level 6
-    require("../server/server.js").db.prepare("DELETE FROM campaign WHERE level = 6").run(); // keep the counts below as they were
+    r = await call('/api/score', { mode: 'campaign', level: 9, moves: solution(RETIRED[9][0]) }, ana); assert.strictEqual(r.status, 200); // replaced level 9 too
+    require("../server/server.js").db.prepare("DELETE FROM campaign WHERE level IN (6, 9)").run(); // keep the counts below as they were
     ok('replaced level 6: old board still accepted for app builds');
   }
   r = await call('/api/account', { skin: 'cat' }, ana); assert.strictEqual(r.status, 200); assert.strictEqual(r.body.skin, 'cat');

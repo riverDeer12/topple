@@ -235,7 +235,11 @@ for (const [a, b] of SWAPS) if (out[a - 1] && out[b - 1]) [out[a - 1], out[b - 1
 // longer be won and 6 of its 16 first moves already lost it. The new one has the same target (5),
 // only stone and plain blocks, and no position that cannot be won. The server still accepts
 // solutions of the old board for a while (RETIRED in server/server.js), for players of app builds.
+// 9 (2026-12-29): the board moved here from level 21 on 2026-11-26 had 92% of its positions that
+// cannot be won, and a player trying moves got stuck within 3 of them almost every other time (47%);
+// its ice did not change the solution. The new one keeps the target (5) and block types; 26% and 17%.
 const REPLACE = {
+  9: {"exit":7,"opt":5,"blocks":[[2,5,2,"f"],[2,3,2,"r"],[3,7,1,"i"],[5,7,1,"n"],[4,6,2,"n"],[3,4,2,"n"]]},
   6: {"exit":5,"opt":5,"blocks":[[1,4,2,"f"],[3,5,1,"f"],[1,3,2,"r"],[2,7,3,"n"],[1,6,2,"n"],[4,3,1,"n"],[4,4,1,"n"],[4,6,1,"n"],[4,5,2,"n"],[0,7,2,"n"]]},
 };
 for (const [n, level] of Object.entries(REPLACE)) if (out[n - 1]) out[n - 1] = level;
