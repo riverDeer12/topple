@@ -6,15 +6,15 @@
 - **Klijent:** Vlastiti proizvod
 - **Status:** Aktivan
 - **Verzija:** iOS 1.7 u App Storeu (1.8 šalje se u App Store Connect) · Android 1.0 (novi build u zatvorenom testiranju) · web, itch.io
-- **Zadnje ažurirano:** 2026-12-29
+- **Zadnje ažurirano:** 2026-12-30
 
 ## Zadnje isporučeno
+- 2026-12-30 Razina 9 opet nova: led je nužan (klizne do zida u prvom potezu); u buildovima 1.8 je još prethodna
 - 2026-12-29 Generator: uvjeti kvalitete za nove razine (led i drugi blokovi moraju mijenjati rješenje, bez kobnih prvih poteza) i alat za zamjenske ploče
 - 2026-12-29 Razine 5, 7 i 8: led je sada nužan za rješenje (prije nije bio ni u jednoj razini prvog poglavlja); iOS 1.8 i novi Android build
 - 2026-12-29 Razina 1: pogrešan potez crvenim odmah dobiva poruku i istaknut gumb Vrati (prije je pomoć nestala)
 - 2026-12-29 Nova razina 9 (isti cilj 5; stara je imala 92 % stanja bez izlaza), server prijelazno prima i staru ploču
 - 2026-12-25 /admin: „Gosti koji su napravili račun” broji ljude, ne uređaje spojene pri prijavi (na grani, nije objavljeno)
-- 2026-12-25 Poveznica igra.html?level=N otvara razinu odmah, bez spremanja i otključavanja (na grani, nije objavljeno)
 
 ## Čeka
 - Na Claudeu: oko dva mjeseca nakon iOS i Android builda s novim razinama 5–9 maknuti njihove stare ploče iz `RETIRED` u server.js.

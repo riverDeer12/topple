@@ -146,7 +146,7 @@ function solution(level) {
     r = await call('/api/score', { mode: 'campaign', level: 6, moves: solution(LEVELS[5]) }, ana); assert.strictEqual(r.status, 200);
     r = await call('/api/score', { mode: 'campaign', level: 6, moves: [[0, 1]] }, ana); assert.strictEqual(r.status, 422);
     r = await call('/api/score', { mode: 'campaign', level: 7, moves: oldSol }, ana); assert.strictEqual(r.status, 422); // only for level 6
-    for (const k of [5, 7, 8, 9]) { r = await call('/api/score', { mode: 'campaign', level: k, moves: solution(RETIRED[k][0]) }, ana); assert.strictEqual(r.status, 200, 'old board of level ' + k); }
+    for (const k of [5, 7, 8, 9]) for (const old of RETIRED[k]) { r = await call('/api/score', { mode: 'campaign', level: k, moves: solution(old) }, ana); assert.strictEqual(r.status, 200, 'old board of level ' + k); }
     require("../server/server.js").db.prepare("DELETE FROM campaign WHERE level IN (5, 6, 7, 8, 9)").run(); // keep the counts below as they were
     ok('replaced level 6: old board still accepted for app builds');
   }
