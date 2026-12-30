@@ -254,7 +254,11 @@ for (const [a, b] of SWAPS) if (out[a - 1] && out[b - 1]) [out[a - 1], out[b - 1
 // 5, 7, 8 (2026-12-29): gen.search only checks that an ice block can move, so the ice changed the
 // solution in none of the chapter 1 levels (and in 11 of all 89 with ice). Level 5 brings in the
 // ice; it and levels 7 and 8 now need it, with the same targets and block types.
+// 23 (2026-12-30): 3 of its first moves lost it and a player trying moves was stuck within 3 of them
+// 67% of the time, the worst of chapter 3 for its target (5); its ice did not matter. The new one
+// (tools/find-board.js) opens with the ice and lets the balloon fly; no losing first move, 5%.
 const REPLACE = {
+  23: {"exit":5,"opt":5,"blocks":[[5,4,1,"f"],[3,2,2,"r"],[3,5,3,"b"],[4,3,2,"i"],[0,7,3,"n"],[1,4,3,"n"],[4,7,2,"n"]]},
   5: {"exit":5,"opt":4,"blocks":[[1,3,2,"f"],[0,2,2,"r"],[2,2,2,"i"],[5,5,1,"i"],[4,7,2,"n"],[1,7,1,"n"],[5,6,1,"n"]]},
   7: {"exit":4,"opt":5,"blocks":[[3,6,2,"f"],[3,3,2,"f"],[3,2,2,"r"],[4,5,2,"i"],[1,7,3,"n"],[1,5,3,"n"],[1,4,1,"n"],[5,3,1,"n"],[0,7,1,"n"],[5,4,1,"n"]]},
   8: {"exit":6,"opt":6,"blocks":[[2,4,1,"f"],[0,2,2,"r"],[2,5,3,"i"],[2,2,1,"n"],[3,6,3,"n"],[3,7,2,"n"],[3,4,3,"n"],[1,3,2,"n"],[1,7,1,"n"]]},

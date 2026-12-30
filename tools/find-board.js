@@ -2,7 +2,7 @@
 // block types, and it has to pass the rules in tools/level-quality.js. Prints every board it finds
 // with its measures; pick one, compare it with node tools/level-metrics.js, then put it in REPLACE
 // and the old board in RETIRED (server/server.js).
-// Run: node tools/find-board.js 7 [--minutes 5] [--seed 1] [--max-losing 1] [--max-stuck 0.35] [--needs i,f]
+// Run: node tools/find-board.js 7 [--minutes 5] [--seed 1] [--max-losing 1] [--max-stuck 0.35] [--needs i,f] [--states 100000]
 // Several processes with different --seed values search in parallel.
 const C = require('../web/core.js');
 const G = require('../web/gen.js');
@@ -26,6 +26,8 @@ let seed = Number(opt('seed', 1)) * 7919 + k;
 const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const ri = (a, b) => a + Math.floor(rnd() * (b - a + 1));
 
+// Solver budget for the quick first look: bigger targets need bigger boards searched.
+const quick = Number(opt('states', old.opt <= 5 ? 30000 : old.opt <= 7 ? 100000 : 250000));
 const pct = x => Math.round(100 * x) + ' %';
 const m0 = metrics(old);
 console.log(`Razina ${k} sada: cilj ${old.opt}, tipovi ${types}` + (m0 ? `, ${pct(m0.deadShare)} bez izlaza, ${m0.losingFirst} prvih poteza gubi, zaglavi u 3 poteza ${pct(m0.stuck)}` : ''));
@@ -38,7 +40,7 @@ while (Date.now() < end) {
   const L0 = G.make(spec, ri);
   if (!L0) continue;
   const start = L0.bs.map(b => ({ ...b }));
-  if (C.solve(start.map(b => ({ ...b })), L0.exitRow, 30000) !== old.opt) continue; // quick reject
+  if (C.solve(start.map(b => ({ ...b })), L0.exitRow, quick) !== old.opt) continue; // quick reject
   const level = { exit: L0.exitRow, opt: old.opt, blocks: start.map(b => (b.d ? [b.x, b.y, b.w, b.t, b.d] : [b.x, b.y, b.w, b.t])) };
   const key = JSON.stringify(level);
   if (seen.has(key) || [...new Set(level.blocks.map(b => b[3]))].sort().join('') !== types) continue;
