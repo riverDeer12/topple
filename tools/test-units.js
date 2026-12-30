@@ -457,16 +457,16 @@ const tests = {
     for (const e of ['ana@example.com', 'a.b+c@mail.example.co']) assert.ok(S.EMAIL_RE.test(e), e);
     for (const e of ['ana', 'ana@example', 'ana@@example.com', 'a na@example.com', '@example.com', 'ana@example.c']) assert.ok(!S.EMAIL_RE.test(e), e);
   },
-  'levels 106, 117-120: the arrow or the springs change the solution (2026-12-30)'() {
+  'levels 106, 116-120: the arrow or the springs change the solution (2026-12-30/31)'() {
     const Q = require('./level-quality.js'), C = require('../web/core.js'), L = require('../web/levels.js');
-    for (const [k, t] of [[106, 'a'], [117, 's'], [118, 's'], [119, 's'], [120, 's']]) {
+    for (const [k, t] of [[106, 'a'], [116, 's'], [117, 's'], [118, 's'], [119, 's'], [120, 's']]) {
       const l = L[k - 1];
       assert.ok(Q.needs(C.settle(C.fromLevel(l.blocks)), l.exit, l.opt, t, 3000000), 'level ' + k + ': block ' + t);
     }
   },
   'quality rules: a solver out of states does not count as a block that matters'() {
-    // Level 116: gen.needs took the cut-off solve as "the spring matters", it does not.
-    const Q = require('./level-quality.js'), C = require('../web/core.js'), old = require('../web/levels.js')[115];
+    // The old level 116: gen.needs took the cut-off solve as "the spring matters", it does not.
+    const Q = require('./level-quality.js'), C = require('../web/core.js'), old = require('../server/server.js').RETIRED[116][0];
     const s = C.settle(C.fromLevel(old.blocks));
     assert.strictEqual(Q.needs(s, old.exit, old.opt, 's', 60000), false);
     assert.strictEqual(Q.needs(s, old.exit, old.opt, 's', 3000000), false);
