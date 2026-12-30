@@ -260,7 +260,10 @@ for (const [a, b] of SWAPS) if (out[a - 1] && out[b - 1]) [out[a - 1], out[b - 1
 // 106, 117-120 (2026-12-30): the arrow of 106 and the springs of 116-120 did not change the
 // solution, in the chapters that teach them. These boards come from tools/find-board.js --near (small
 // changes to the old board, same target) and are no harsher than the boards they replace.
+// 116 (2026-12-31): its springs did not change the solution and 5 first moves lost it. This board
+// comes from a walk that keeps the spring needed while steering the target to 10 (same block types).
 const REPLACE = {
+  116: {"exit":7,"opt":10,"blocks":[[3,3,1,"f"],[4,2,2,"r"],[5,4,1,"s"],[5,3,1,"s"],[4,7,1,"i"],[2,6,3,"n"],[2,7,1,"n"],[3,2,1,"n"],[1,5,2,"n"],[2,4,1,"n"],[3,7,1,"n"]]},
   106: {"exit":7,"opt":9,"blocks":[[0,4,1,"f"],[3,6,1,"f"],[0,2,2,"r"],[2,5,3,"a",-1],[4,1,2,"a",1],[4,7,1,"i"],[3,4,2,"n"],[1,3,3,"n"],[5,7,1,"n"],[2,2,3,"n"]]},
   117: {"exit":7,"opt":10,"blocks":[[0,6,1,"f"],[1,4,2,"r"],[1,5,1,"s"],[4,6,2,"a",-1],[0,5,1,"a",-1],[3,4,2,"n"],[4,5,1,"n"],[2,3,1,"n"],[3,7,3,"n"],[3,6,1,"n"],[1,2,3,"n"]]},
   118: {"exit":6,"opt":9,"blocks":[[0,4,1,"f"],[3,1,2,"r"],[0,1,1,"s"],[4,4,1,"s"],[3,6,3,"a",1],[2,2,3,"i"],[4,7,1,"n"],[4,3,2,"n"],[5,2,1,"n"],[2,5,2,"n"],[1,7,2,"n"]]},
