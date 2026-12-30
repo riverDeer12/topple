@@ -457,6 +457,11 @@ const tests = {
     for (const e of ['ana@example.com', 'a.b+c@mail.example.co']) assert.ok(S.EMAIL_RE.test(e), e);
     for (const e of ['ana', 'ana@example', 'ana@@example.com', 'a na@example.com', '@example.com', 'ana@example.c']) assert.ok(!S.EMAIL_RE.test(e), e);
   },
+  'level 23: solvable, target is the true minimum, passes the quality rules with balloon and ice'() {
+    const Q = require('./level-quality.js'), L = require('../web/levels.js')[22];
+    assert.strictEqual(L.opt, 5);
+    assert.deepStrictEqual(Q.check(L, { needs: ['b', 'i'] }), []);
+  },
   'level quality rules: the replaced boards fail them, their replacements pass'() {
     const Q = require('./level-quality.js'), LEVELS = require('../web/levels.js'), { RETIRED } = require('../server/server.js');
     assert.deepStrictEqual(Q.check(RETIRED[5][0]), ['blok i ne mijenja rješenje'], 'old level 5: the ice did not matter');
