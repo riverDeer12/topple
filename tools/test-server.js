@@ -5,7 +5,7 @@ const fs = require('fs');
 const assert = require('assert');
 const dbFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'topple-')), 'test.db');
 process.env.DB_PATH = dbFile;
-const { server, setGoogleForTests, setAppleForTests } = require('../server/server.js');
+const { server, setGoogleForTests, setAppleForTests, RETIRED } = require('../server/server.js');
 const crypto = require('crypto');
 const C = require('../web/core.js');
 const G = require('../web/gen.js');
@@ -28,6 +28,11 @@ function solution(level) {
     frontier = next;
   }
 }
+
+// Solutions of the replaced boards, found before the server listens: a long search in between two
+// requests outlasts the server's keep-alive and the next request meets a closed connection.
+const RETIRED_KEYS = [5, 7, 8, 9, 23, 106, 117, 118, 119, 120];
+const retiredSolutions = RETIRED_KEYS.flatMap(k => RETIRED[k].map(old => [k, C.solvePath(C.fromLevel(old.blocks), old.exit, 3000000)]));
 
 (async () => {
   await new Promise(r => server.listen(0, r));
@@ -140,14 +145,13 @@ function solution(level) {
   r = await call('/api/account', { skin: 'unicorn' }, ana); assert.strictEqual(r.status, 400);
   r = await call('/api/score', { mode: 'campaign', level: 10, moves: solution(LEVELS[9]) }, ana); assert.strictEqual(r.status, 200);
   { // level 6 was replaced in place: the old board's solution still counts (app builds), garbage does not
-    const RETIRED = require('../server/server.js').RETIRED;
     const oldSol = solution(RETIRED[6][0]);
     r = await call('/api/score', { mode: 'campaign', level: 6, moves: oldSol }, ana); assert.strictEqual(r.status, 200);
     r = await call('/api/score', { mode: 'campaign', level: 6, moves: solution(LEVELS[5]) }, ana); assert.strictEqual(r.status, 200);
     r = await call('/api/score', { mode: 'campaign', level: 6, moves: [[0, 1]] }, ana); assert.strictEqual(r.status, 422);
     r = await call('/api/score', { mode: 'campaign', level: 7, moves: oldSol }, ana); assert.strictEqual(r.status, 422); // only for level 6
-    for (const k of [5, 7, 8, 9, 23]) for (const old of RETIRED[k]) { r = await call('/api/score', { mode: 'campaign', level: k, moves: solution(old) }, ana); assert.strictEqual(r.status, 200, 'old board of level ' + k); }
-    require("../server/server.js").db.prepare("DELETE FROM campaign WHERE level IN (5, 6, 7, 8, 9, 23)").run(); // keep the counts below as they were
+    for (const [k, moves] of retiredSolutions) { r = await call('/api/score', { mode: 'campaign', level: k, moves }, ana); assert.strictEqual(r.status, 200, 'old board of level ' + k); }
+    require("../server/server.js").db.prepare("DELETE FROM campaign WHERE level IN (6, " + RETIRED_KEYS.join(', ') + ")").run(); // keep the counts below as they were
     ok('replaced level 6: old board still accepted for app builds');
   }
   r = await call('/api/account', { skin: 'cat' }, ana); assert.strictEqual(r.status, 200); assert.strictEqual(r.body.skin, 'cat');
