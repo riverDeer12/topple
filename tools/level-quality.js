@@ -3,7 +3,6 @@
 // move) and boards whose first moves already lose (the old levels 6 and 9). Used by
 // tools/generate-levels.js for new specs and by tools/find-board.js for replacement boards.
 const C = require('../web/core.js');
-const G = require('../web/gen.js');
 const metrics = require('./level-metrics.js');
 
 // Mechanics that must change the solution when they are on the board (stone is often just a floor).
@@ -13,8 +12,18 @@ const DEFAULTS = {
   maxLosingFirst: 1,    // first moves after which the level cannot be won any more
   maxStuck: 0.4,        // chance to be stuck within 3 random moves (see level-metrics.js)
   stuckStates: 150000,  // the stuck measure walks every position; above this many it is skipped
-  maxStates: 200000,    // solver budget per check; a check it cannot finish counts as passed
+  maxStates: 200000,    // solver budget per check
 };
+
+// True if the level gets a different target when blocks of type t act as `as` blocks. Unlike
+// gen.needs, a solver that runs out of states is not taken as "needed": that is how the springs of
+// levels 116-120 got through. Unknown counts as failing.
+function needs(start, exit, opt, t, maxStates) {
+  const plain = C.settle(start.map(b => (b.t === t ? { x: b.x, y: b.y, w: b.w, t: t === 's' ? 'f' : 'n' } : { ...b })));
+  if (plain.some(b => b.g)) return true;
+  const o = C.solve(plain, exit, maxStates);
+  return o !== -2 && o !== opt;
+}
 
 // Returns the rules the level breaks, as short Croatian sentences; an empty list means it passes.
 // The slow stuck measure runs only when everything else passed.
@@ -27,7 +36,7 @@ function check(level, rules = {}) {
   const types = new Set(level.blocks.map(b => b[3]));
   for (const t of r.needs || NEEDED.filter(t => types.has(t))) {
     if (!types.has(t)) bad.push(`nema bloka ${t}`);
-    else if (!G.needs(start, level.exit, opt, t, r.maxStates, t === 's' ? 'f' : 'n')) bad.push(`blok ${t} ne mijenja rješenje`);
+    else if (!needs(start, level.exit, opt, t, r.maxStates)) bad.push(`blok ${t} ne mijenja rješenje`);
   }
   const losing = C.moves(start).filter(m => C.solve(C.apply(start, m), level.exit, r.maxStates) === -1).length;
   if (losing > r.maxLosingFirst) bad.push(`${losing} prvih poteza gubi (najviše ${r.maxLosingFirst})`);
@@ -38,4 +47,4 @@ function check(level, rules = {}) {
   return bad;
 }
 
-module.exports = { check, DEFAULTS, NEEDED };
+module.exports = { check, needs, DEFAULTS, NEEDED };

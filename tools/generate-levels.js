@@ -257,7 +257,15 @@ for (const [a, b] of SWAPS) if (out[a - 1] && out[b - 1]) [out[a - 1], out[b - 1
 // 23 (2026-12-30): 3 of its first moves lost it and a player trying moves was stuck within 3 of them
 // 67% of the time, the worst of chapter 3 for its target (5); its ice did not matter. The new one
 // (tools/find-board.js) opens with the ice and lets the balloon fly; no losing first move, 5%.
+// 106, 117-120 (2026-12-30): the arrow of 106 and the springs of 116-120 did not change the
+// solution, in the chapters that teach them. These boards come from tools/find-board.js --near (small
+// changes to the old board, same target) and are no harsher than the boards they replace.
 const REPLACE = {
+  106: {"exit":7,"opt":9,"blocks":[[0,4,1,"f"],[3,6,1,"f"],[0,2,2,"r"],[2,5,3,"a",-1],[4,1,2,"a",1],[4,7,1,"i"],[3,4,2,"n"],[1,3,3,"n"],[5,7,1,"n"],[2,2,3,"n"]]},
+  117: {"exit":7,"opt":10,"blocks":[[0,6,1,"f"],[1,4,2,"r"],[1,5,1,"s"],[4,6,2,"a",-1],[0,5,1,"a",-1],[3,4,2,"n"],[4,5,1,"n"],[2,3,1,"n"],[3,7,3,"n"],[3,6,1,"n"],[1,2,3,"n"]]},
+  118: {"exit":6,"opt":9,"blocks":[[0,4,1,"f"],[3,1,2,"r"],[0,1,1,"s"],[4,4,1,"s"],[3,6,3,"a",1],[2,2,3,"i"],[4,7,1,"n"],[4,3,2,"n"],[5,2,1,"n"],[2,5,2,"n"],[1,7,2,"n"]]},
+  119: {"exit":6,"opt":10,"blocks":[[5,3,1,"f"],[0,2,2,"r"],[1,3,2,"b"],[0,5,1,"s"],[5,4,1,"s"],[2,2,3,"a",1],[3,4,2,"a",1],[2,7,3,"n"],[2,5,2,"n"],[0,4,2,"n"],[4,6,2,"n"],[2,6,1,"n"]]},
+  120: {"exit":5,"opt":11,"blocks":[[4,3,2,"f"],[3,1,2,"r"],[2,7,1,"s"],[1,5,1,"s"],[4,5,1,"a",-1],[1,3,2,"a",-1],[1,1,2,"i"],[1,2,3,"n"],[3,6,3,"n"],[3,7,2,"n"],[4,2,1,"n"],[1,4,3,"n"]]},
   23: {"exit":5,"opt":5,"blocks":[[5,4,1,"f"],[3,2,2,"r"],[3,5,3,"b"],[4,3,2,"i"],[0,7,3,"n"],[1,4,3,"n"],[4,7,2,"n"]]},
   5: {"exit":5,"opt":4,"blocks":[[1,3,2,"f"],[0,2,2,"r"],[2,2,2,"i"],[5,5,1,"i"],[4,7,2,"n"],[1,7,1,"n"],[5,6,1,"n"]]},
   7: {"exit":4,"opt":5,"blocks":[[3,6,2,"f"],[3,3,2,"f"],[3,2,2,"r"],[4,5,2,"i"],[1,7,3,"n"],[1,5,3,"n"],[1,4,1,"n"],[5,3,1,"n"],[0,7,1,"n"],[5,4,1,"n"]]},
