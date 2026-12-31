@@ -262,7 +262,14 @@ for (const [a, b] of SWAPS) if (out[a - 1] && out[b - 1]) [out[a - 1], out[b - 1
 // changes to the old board, same target) and are no harsher than the boards they replace.
 // 116 (2026-12-31): its springs did not change the solution and 5 first moves lost it. This board
 // comes from a walk that keeps the spring needed while steering the target to 10 (same block types).
+// 21, 24, 25, 26 (2026-12-31): the harshest boards of chapter 3 (4-6 losing first moves, stuck within
+// 3 random moves 51-78%; the ice of 21, 24 and 26 did not change the solution). New boards from
+// tools/find-board.js --steer: same targets and block types, at most 2 losing first moves, stuck 22-36%.
 const REPLACE = {
+  21: {"exit":7,"opt":7,"blocks":[[5,5,1,"f"],[1,6,2,"f"],[1,4,2,"r"],[2,5,1,"i"],[4,6,1,"i"],[4,4,2,"n"],[0,5,2,"n"],[3,7,2,"n"],[3,3,2,"n"]]},
+  24: {"exit":7,"opt":9,"blocks":[[3,5,1,"f"],[3,3,1,"f"],[0,3,2,"r"],[2,4,1,"i"],[4,7,2,"n"],[0,6,3,"n"],[0,4,1,"n"],[0,5,3,"n"],[0,7,2,"n"],[0,2,3,"n"]]},
+  25: {"exit":6,"opt":6,"blocks":[[4,3,1,"f"],[1,6,2,"r"],[3,5,1,"h"],[4,2,1,"k"],[3,7,3,"k"],[4,6,1,"n"],[3,6,1,"n"],[5,6,1,"n"],[0,7,2,"n"],[2,5,1,"n"],[0,6,1,"n"],[4,1,1,"n"],[2,4,2,"n"]]},
+  26: {"exit":7,"opt":7,"blocks":[[0,5,3,"f"],[3,6,2,"r"],[5,0,1,"b"],[2,6,1,"i"],[5,7,1,"n"],[4,7,1,"n"],[1,7,2,"n"],[0,4,2,"n"],[3,5,2,"n"]]},
   116: {"exit":7,"opt":10,"blocks":[[3,3,1,"f"],[4,2,2,"r"],[5,4,1,"s"],[5,3,1,"s"],[4,7,1,"i"],[2,6,3,"n"],[2,7,1,"n"],[3,2,1,"n"],[1,5,2,"n"],[2,4,1,"n"],[3,7,1,"n"]]},
   106: {"exit":7,"opt":9,"blocks":[[0,4,1,"f"],[3,6,1,"f"],[0,2,2,"r"],[2,5,3,"a",-1],[4,1,2,"a",1],[4,7,1,"i"],[3,4,2,"n"],[1,3,3,"n"],[5,7,1,"n"],[2,2,3,"n"]]},
   117: {"exit":7,"opt":10,"blocks":[[0,6,1,"f"],[1,4,2,"r"],[1,5,1,"s"],[4,6,2,"a",-1],[0,5,1,"a",-1],[3,4,2,"n"],[4,5,1,"n"],[2,3,1,"n"],[3,7,3,"n"],[3,6,1,"n"],[1,2,3,"n"]]},
