@@ -2,11 +2,13 @@
 // block types, and it has to pass the rules in tools/level-quality.js. Prints every board it finds
 // with its measures; pick one, compare it with node tools/level-metrics.js, then put it in REPLACE
 // and the old board in RETIRED (server/server.js).
-// Run: node tools/find-board.js 7 [--minutes 5] [--seed 1] [--max-losing 1] [--max-stuck 0.35] [--needs i,f] [--states 100000] [--near]
+// Run: node tools/find-board.js 7 [--minutes 5] [--seed 1] [--max-losing 1] [--max-stuck 0.35] [--needs i,f] [--states 100000] [--near | --steer [--from board.json]]
 // Several processes with different --seed values search in parallel.
 // --near: instead of new random boards, walk from the current board by small changes (move, widen or
 // narrow, add or remove a plain block) that keep the target. Random boards almost never hit a target
 // of 9 or more; the walk does, and the board keeps its character.
+// --steer: like --near, but the target may drift on the way: the walk keeps the special blocks
+// needed and steers the target back. Finds boards when no board with the same target is close by.
 const C = require('../web/core.js');
 const G = require('../web/gen.js');
 const Q = require('./level-quality.js');
@@ -64,6 +66,52 @@ function mutate(blocks) {
   const s = C.settle(C.fromLevel(bs));
   if (s.some(x => x.g)) return null;
   return s.map(x => (x.d ? [x.x, x.y, x.w, x.t, x.d] : [x.x, x.y, x.w, x.t]));
+}
+
+if (args.includes('--steer')) {
+  const budget = Number(opt('states', 600000)), rr = { ...rules, maxStates: 1500000 };
+  const want = rules.needs || Q.NEEDED.filter(t => types.includes(t));
+  // Lower is better: every special block that does not matter weighs more than any distance to the target.
+  const score = level => {
+    const s = C.settle(C.fromLevel(level.blocks)), o = C.solve(s.map(b => ({ ...b })), level.exit, budget);
+    if (o < 1) return null;
+    const have = new Set(level.blocks.map(b => b[3])), missing = [...types].filter(t => !have.has(t)).length;
+    return { o, v: 1000 * missing + 100 * want.filter(t => have.has(t) && !Q.needs(s, level.exit, o, t, budget)).length + Math.abs(o - old.opt) };
+  };
+  // --from <file>: start from another board with the same block types (one whose special blocks
+  // already matter), the target is steered to this level's.
+  const from = opt('from') && JSON.parse(require('fs').readFileSync(opt('from'), 'utf8'));
+  let cur = from ? { exit: from.exit, blocks: from.blocks } : { exit: old.exit, blocks: old.blocks }, cs = score(cur);
+  const why = {};
+  let best = cur, bs = cs;
+  while (Date.now() < end) {
+    tries++;
+    if (tries % 150 === 0) { cur = best; cs = bs; }                            // back to the best board so far
+    let blocks = mutate(cur.blocks), exit = cur.exit;
+    // A --from board may lack some of this level's block types: sometimes turn a plain block into one.
+    const lack = [...types].filter(t => !cur.blocks.some(b => b[3] === t));
+    if (lack.length && ri(0, 2) === 0) {
+      const plain = cur.blocks.map((b, i) => i).filter(i => cur.blocks[i][3] === 'n');
+      if (plain.length) { const c = cur.blocks.map(b => b.slice()); c[plain[ri(0, plain.length - 1)]][3] = lack[ri(0, lack.length - 1)]; const s = C.settle(C.fromLevel(c)); blocks = s.some(x => x.g) ? null : s.map(x => (x.d ? [x.x, x.y, x.w, x.t, x.d] : [x.x, x.y, x.w, x.t])); }
+    }
+    if (ri(0, 9) === 0) exit = ri(3, C.H - 1);                               // sometimes a new exit row
+    if (!blocks) continue;
+    const level = { exit, opt: old.opt, blocks }, key = JSON.stringify(level);
+    const set = [...new Set(blocks.map(b => b[3]))].sort().join('');
+    if (seen.has(key) || [...set].some(t => !types.includes(t))) continue;
+    seen.add(key);
+    const sc = score(level);
+    if (!sc || sc.o < 2) continue;
+    if (sc.v <= cs.v || rnd() < 0.02) { cur = level; cs = sc; }
+    if (sc.v <= bs.v) { best = level; bs = sc; }
+    if (sc.v !== 0) continue;
+    const bad = Q.check(level, { ...rr, needs: want });
+    if (!bad.length) report(level);
+    for (const b of bad) { const w = b.replace(/\d+/g, 'N'); why[w] = (why[w] || 0) + 1; }
+  }
+  console.log(`\n${tries} pokušaja, nađeno ${found}, najbliže: cilj ${bs.o}, ocjena ${bs.v}.`);
+  for (const [w, n] of Object.entries(why)) console.log(`  ${n}× ${w}`);
+  process.exit(0);
 }
 
 if (args.includes('--near')) {

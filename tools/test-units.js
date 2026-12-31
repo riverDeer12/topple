@@ -457,6 +457,10 @@ const tests = {
     for (const e of ['ana@example.com', 'a.b+c@mail.example.co']) assert.ok(S.EMAIL_RE.test(e), e);
     for (const e of ['ana', 'ana@example', 'ana@@example.com', 'a na@example.com', '@example.com', 'ana@example.c']) assert.ok(!S.EMAIL_RE.test(e), e);
   },
+  'levels 21, 24, 25, 26: pass the quality rules, at most 2 losing first moves (2026-12-31)'() {
+    const Q = require('./level-quality.js'), L = require('../web/levels.js');
+    for (const k of [21, 24, 25, 26]) assert.deepStrictEqual(Q.check(L[k - 1], { maxStates: 3000000, maxLosingFirst: 2, maxStuck: 1 }), [], 'level ' + k);
+  },
   'levels 106, 116-120: the arrow or the springs change the solution (2026-12-30/31)'() {
     const Q = require('./level-quality.js'), C = require('../web/core.js'), L = require('../web/levels.js');
     for (const [k, t] of [[106, 'a'], [116, 's'], [117, 's'], [118, 's'], [119, 's'], [120, 's']]) {

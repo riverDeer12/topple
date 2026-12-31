@@ -31,7 +31,7 @@ function solution(level) {
 
 // Solutions of the replaced boards, found before the server listens: a long search in between two
 // requests outlasts the server's keep-alive and the next request meets a closed connection.
-const RETIRED_KEYS = [5, 7, 8, 9, 23, 106, 116, 117, 118, 119, 120];
+const RETIRED_KEYS = [5, 7, 8, 9, 21, 23, 24, 25, 26, 106, 116, 117, 118, 119, 120];
 const retiredSolutions = RETIRED_KEYS.flatMap(k => RETIRED[k].map(old => [k, C.solvePath(C.fromLevel(old.blocks), old.exit, 3000000)]));
 
 (async () => {

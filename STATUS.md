@@ -5,20 +5,21 @@
 - **Projekt:** Topple
 - **Klijent:** Vlastiti proizvod
 - **Status:** Aktivan
-- **Verzija:** iOS 1.7 u App Storeu (1.8 šalje se u App Store Connect) · Android 1.0 (novi build u zatvorenom testiranju) · web, itch.io
+- **Verzija:** iOS 1.7 u App Storeu (1.8, build 143, na pregledu kod Applea) · Android 1.0 (novi build u zatvorenom testiranju) · web, itch.io
 - **Zadnje ažurirano:** 2026-12-31
 
 ## Zadnje isporučeno
+- 2026-12-31 Nove ploče razina 21, 24, 25 i 26: najviše 2 kobna prva poteza (bilo 2–6), led nužan
 - 2026-12-31 Nova razina 116: opruga mijenja rješenje, 2 kobna prva poteza umjesto 5
 - 2026-12-30 Nove ploče razina 106 i 117–120: strelica i opruge sada mijenjaju rješenje
 - 2026-12-30 Pregled svih razina po uvjetima kvalitete; nova razina 23 (bez kobnih prvih poteza, prije 3)
 - 2026-12-30 Razina 9 opet nova: led je nužan (klizne do zida u prvom potezu); u buildovima 1.8 je još prethodna
 - 2026-12-29 Generator: uvjeti kvalitete za nove razine (led i drugi blokovi moraju mijenjati rješenje, bez kobnih prvih poteza) i alat za zamjenske ploče
-- 2026-12-29 Razine 5, 7 i 8: led je sada nužan za rješenje (prije nije bio ni u jednoj razini prvog poglavlja); iOS 1.8 i novi Android build
 
 ## Čeka
-- Na Claudeu: oko dva mjeseca nakon iOS i Android builda s novim razinama 5–9, 23, 106 i 116–120 maknuti njihove stare ploče iz `RETIRED` u server.js.
-- iOS 1.7 (140) je u App Store Connectu s tekstovima: vlasnik klikne Add for Review i pošalje na pregled.
+- Na Claudeu: oko dva mjeseca nakon iOS i Android builda s novim razinama 5–9, 21, 23–26, 106 i 116–120 maknuti njihove stare ploče iz `RETIRED` u server.js.
+- iOS 1.8 (143) na pregledu kod Applea; u njemu nisu nove ploče razina 21, 23–26, 106 i 116–120 (idući build).
+- Razine 28 i 30: led ne mijenja rješenje i kažnjavaju (5–6 kobnih prvih poteza), zamjena nije nađena.
 - Android: skupiti barem 12 testera koji ostanu u zatvorenom testiranju 14 dana zaredom, zatim Apply for production (vlasnik).
 - Društvene mreže: Instagram ima poveznicu na igru u profilu; TikTok ima adresu igre u opisu kao tekst, klikabilna poveznica traži poslovni račun koji TikTok zasad ne dopušta; X nije u Metricoolu (plaćeni dodatak), objave idu zakazanim zadacima: aplikacija Claude i Chrome moraju biti otvoreni, X prijavljen kao @topplegame.
 - CrazyGames odbio igru, ponovna prijava kasnije.
