@@ -61,8 +61,8 @@ UGODNO IGRANJE
 
 Može se igrati i bez računa, kao gost.
 
-**Što je novo (1.8):**
-Lakše i jasnije prvo poglavlje: nove razine 5 do 9, a led sada stvarno mijenja rješenje. Na prvoj razini igra odmah kaže kad pogrešan potez zatvori put i pokaže gumb „Vrati”. Nakon treće razine čeka te dnevna zagonetka.
+**Što je novo (1.9):**
+Pravednije razine: nove ploče za razine 21, 23 do 26, 106 i 116 do 120. Led, strelice i opruge sada stvarno mijenjaju rješenje, a manje je poteza koji odmah zatvore put. Tvoje zvjezdice ostaju.
 
 ---
 
@@ -112,8 +112,8 @@ EASY TO ENJOY
 
 You can also play as a guest, without an account.
 
-**What's New (1.8):**
-A smoother, clearer first chapter: new levels 5 to 9, and the ice now really changes the solution. On the first level the game tells you right away when a move closes the way and points to the Undo button. After level 3 the daily puzzle is waiting for you.
+**What's New (1.9):**
+Fairer levels: new boards for levels 21, 23 to 26, 106 and 116 to 120. Ice, arrows and springs now really change the solution, and fewer moves close the way right at the start. Your stars stay.
 
 ---
 
@@ -163,8 +163,8 @@ GIOCO PIACEVOLE
 
 Si può giocare anche come ospite, senza account.
 
-**Novità (1.8):**
-Un primo capitolo più scorrevole e chiaro: nuovi livelli dal 5 al 9, e ora il ghiaccio cambia davvero la soluzione. Nel primo livello il gioco ti avvisa subito quando una mossa chiude la strada e indica il pulsante Annulla. Dopo il livello 3 ti aspetta il rompicapo del giorno.
+**Novità (1.9):**
+Livelli più equi: nuovi schemi per i livelli 21, dal 23 al 26, 106 e dal 116 al 120. Ghiaccio, frecce e molle ora cambiano davvero la soluzione, e meno mosse chiudono la strada fin dall'inizio. Le tue stelle restano.
 
 ---
 
@@ -214,5 +214,5 @@ ENTSPANNT SPIELEN
 
 Du kannst auch als Gast ohne Konto spielen.
 
-**Neuigkeiten (1.8):**
-Ein runderes, klareres erstes Kapitel: neue Level 5 bis 9, und das Eis verändert jetzt wirklich die Lösung. Im ersten Level sagt dir das Spiel sofort, wenn ein Zug den Weg versperrt, und zeigt auf „Zurück“. Nach Level 3 wartet das Tagesrätsel auf dich.
+**Neuigkeiten (1.9):**
+Fairere Level: neue Bretter für die Level 21, 23 bis 26, 106 und 116 bis 120. Eis, Pfeile und Federn verändern jetzt wirklich die Lösung, und weniger Züge versperren gleich am Anfang den Weg. Deine Sterne bleiben.
