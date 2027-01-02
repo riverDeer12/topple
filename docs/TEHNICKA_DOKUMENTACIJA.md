@@ -65,7 +65,7 @@ Sučelje je na četiri jezika: `hr` (zadani), `en`, `it`, `de` (`web/i18n.js`, `
 
 | Ulaz | Datoteka | Napomena |
 |---|---|---|
-| Početna stranica | `web/index.html` | tekst iz `content.js`; ljestvice i broj igrača uživo (`/api/leaderboard`, `/api/stats`) |
+| Početna stranica | `web/index.html` | tekst iz `content.js`; ljestvice i broj igrača uživo (`/api/leaderboard`, `/api/stats`); oznake App Storea i Google Playa iz `web/img/badges/` (službene, neizmijenjene, po jeziku); dok je Android u zatvorenom testu Google Play oznaka vodi na prijavu u test (`TOPPLE_ANDROID_TEST.optin`) s uputom i poveznicom na grupu testera |
 | Igra | `web/igra.html` | sve u jednoj stranici: render, unos, izbornik, prijava, ljestvice, savjeti, reklame, podsjetnik |
 | Administracija | `web/admin/index.html` | samo hrvatski, `noindex`; zove `/api/admin/login`, `/api/admin/stats`, `/api/admin/logout` |
 | API | `server/server.js` | `npm run api`; sluša na `HOST:PORT` (zadano `127.0.0.1:8787`) |
@@ -328,7 +328,7 @@ Svi odgovori su JSON s `Cache-Control: no-store`; greške imaju `error` (hrvatsk
 |---|---|---|---|---|
 | GET | `/api/health` | — | provjera rada, današnji datum | — |
 | GET | `/api/config` | — | javne postavke: `googleClientId`, `googleIos`, `passwordReset`, `pushKey`, `remindHour`, `appleWeb` | — |
-| GET | `/api/stats` | — | igrači, gosti, aktivni, online, riješeno | — |
+| GET | `/api/stats` | — | igrači (računi), `played` (računi + gosti bez računa koji su riješili barem jednu zagonetku; na početnoj stranici), gosti, aktivni, online, riješeno | — |
 | POST | `/api/guest` | — | napredak gosta | 60/min |
 | POST | `/api/funnel` | — | korak puta novog igrača | 60/min |
 | POST | `/api/play` | token ili `guest` | početak/rješenje razine | 120/min |

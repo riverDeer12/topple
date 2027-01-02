@@ -171,12 +171,17 @@ const retiredSolutions = RETIRED_KEYS.flatMap(k => RETIRED[k].map(old => [k, C.s
   let gr = sdb.prepare('SELECT * FROM guests WHERE id = ?').get(gid);
   assert.strictEqual(gr.levels, 4); assert.strictEqual(gr.stars, 12); assert.strictEqual(gr.visits, 1);
   r = await call('/api/stats'); assert.strictEqual(r.body.guests, 1); assert.strictEqual(r.body.activeWeek, 1);
+  // Played: accounts plus guests who solved something; a guest who only opened the game does not count.
+  assert.strictEqual(r.body.played, r.body.players + 1);
+  r = await call('/api/guest', { id: 'idleguest-0123456789abcdef', name: 'Gost', lang: 'hr' }); assert.strictEqual(r.status, 200);
+  { const p0 = r = await call('/api/stats'); assert.strictEqual(p0.body.played, p0.body.players + 1); assert.strictEqual(p0.body.guests, 2); }
+  sdb.prepare("DELETE FROM guests WHERE id = 'idleguest-0123456789abcdef'").run();
   r = await call('/api/register', { name: 'Bivsi Gost', password: 'lozinka1', guest: gid }); assert.strictEqual(r.status, 201);
   gr = sdb.prepare('SELECT user_id FROM guests WHERE id = ?').get(gid); assert.ok(gr.user_id);
   ok('guests: progress stored (never lowered), linked to the account on sign-up');
 
   r = await call('/api/stats');
-  assert.strictEqual(r.body.players, 5); assert.strictEqual(r.body.dailyToday, 2); assert.strictEqual(r.body.solved, 7); assert.ok(r.body.online >= 1); ok('stats');
+  assert.strictEqual(r.body.players, 5); assert.strictEqual(r.body.played, 5); assert.strictEqual(r.body.dailyToday, 2); assert.strictEqual(r.body.solved, 7); assert.ok(r.body.online >= 1); ok('stats');
 
   // Forgotten password, with a fake SMTP server that keeps the messages.
   r = await call('/api/forgot', { login: 'x' }); assert.strictEqual(r.status, 503);

@@ -784,6 +784,10 @@ async function route(req, res) {
     const today = G.today(TZ);
     return send(res, 200, {
       players: db.prepare('SELECT COUNT(*) AS n FROM users').get().n,
+      // Everyone who has played: accounts plus guests without one who solved at least one puzzle (a
+      // guest is stored as soon as the game opens, so opening it alone does not count).
+      played: db.prepare(`SELECT (SELECT COUNT(*) FROM users)
+        + (SELECT COUNT(*) FROM guests WHERE user_id IS NULL AND (levels > 0 OR endless > 0 OR daily > 0)) AS n`).get().n,
       guests: db.prepare('SELECT COUNT(*) AS n FROM guests WHERE user_id IS NULL').get().n,
       activeWeek: db.prepare('SELECT COUNT(*) AS n FROM guests WHERE user_id IS NULL AND last_seen > ?').get(Date.now() - 7 * 864e5).n,
       dailyToday: db.prepare('SELECT COUNT(*) AS n FROM daily WHERE date = ?').get(today).n,

@@ -6,15 +6,15 @@
 - **Klijent:** Vlastiti proizvod
 - **Status:** Aktivan
 - **Verzija:** iOS 1.7 u App Storeu (1.8, build 143, na pregledu kod Applea; 1.9 šalje se u App Store Connect) · Android 1.0 (novi build u zatvorenom testiranju) · web, itch.io
-- **Zadnje ažurirano:** 2026-12-31
+- **Zadnje ažurirano:** 2027-01-02
 
 ## Zadnje isporučeno
+- 2027-01-02 Početna stranica: App Store i Google Play oznake s našeg servera, poziv Android testerima, broj svih igrača (i gostiju koji su nešto riješili)
 - 2026-12-31 iOS 1.9 i novi Android build s novim pločama razina 21, 23–26, 106 i 116–120
 - 2026-12-31 Nove ploče razina 21, 24, 25 i 26: najviše 2 kobna prva poteza (bilo 2–6), led nužan
 - 2026-12-31 Nova razina 116: opruga mijenja rješenje, 2 kobna prva poteza umjesto 5
 - 2026-12-30 Nove ploče razina 106 i 117–120: strelica i opruge sada mijenjaju rješenje
 - 2026-12-30 Pregled svih razina po uvjetima kvalitete; nova razina 23 (bez kobnih prvih poteza, prije 3)
-- 2026-12-30 Razina 9 opet nova: led je nužan (klizne do zida u prvom potezu); u buildovima 1.8 je još prethodna
 
 ## Čeka
 - Na Claudeu: oko dva mjeseca nakon iOS i Android builda s novim razinama 5–9, 21, 23–26, 106 i 116–120 maknuti njihove stare ploče iz `RETIRED` u server.js.
