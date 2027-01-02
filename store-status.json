@@ -1,0 +1,58 @@
+{
+  "checked": "2027-01-02T11:29:51.675Z",
+  "appStore": {
+    "bundle": "software.rdd.topple",
+    "appId": "6830289324",
+    "name": "Topple: Gravity Puzzle",
+    "live": {
+      "version": "1.8",
+      "state": "READY_FOR_DISTRIBUTION",
+      "created": "2026-12-29T10:02:07-08:00"
+    },
+    "inProgress": [
+      {
+        "version": "1.9",
+        "state": "WAITING_FOR_REVIEW",
+        "created": "2026-12-31T09:01:37-08:00"
+      }
+    ],
+    "testflight": {
+      "version": "1.9",
+      "build": "145",
+      "uploaded": "2026-12-31T09:09:51-08:00",
+      "processing": "VALID"
+    }
+  },
+  "googlePlay": {
+    "package": "software.rdd.topple",
+    "tracks": [
+      {
+        "track": "alpha",
+        "releases": [
+          {
+            "name": "1.0",
+            "versionCodes": [
+              "222"
+            ],
+            "status": "completed",
+            "userFraction": null
+          }
+        ]
+      },
+      {
+        "track": "internal",
+        "releases": [
+          {
+            "name": "Initial release",
+            "versionCodes": [
+              "121"
+            ],
+            "status": "completed",
+            "userFraction": null
+          }
+        ]
+      }
+    ],
+    "production": false
+  }
+}
