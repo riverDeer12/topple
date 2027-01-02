@@ -65,7 +65,7 @@ Igra je na četiri jezika: **hrvatski** (zadani), **engleski**, **talijanski** i
 
 Napredak i rezultati prijavljenog igrača isti su na svim mjestima, jer se spremaju na računu.
 
-Početna stranica (topple.rdd.software) prikazuje ljestvice uživo, pravila, vrste blokova, likove crvenog bloka, načine igre i popis mogućnosti. Na dnu su poveznice **Vodič i strategija**, **O igri**, **Pravila privatnosti**, **Uvjeti korištenja** i **Kontakt**.
+Početna stranica (topple.rdd.software) prikazuje ljestvice uživo, broj igrača (svi s računom i gosti koji su riješili barem jednu zagonetku), oznake App Storea i Google Playa (dok je Android aplikacija u testiranju, Google Play vodi na prijavu za testere, uz uputu da se prvo pridružiš grupi testera), pravila, vrste blokova, likove crvenog bloka, načine igre i popis mogućnosti. Na dnu su poveznice **Vodič i strategija**, **O igri**, **Pravila privatnosti**, **Uvjeti korištenja** i **Kontakt**.
 
 ## 3. Prvi koraci
 

@@ -42,6 +42,8 @@ h1 { font: 600 clamp(2.6rem, 6vw, 4.2rem) var(--display); line-height: 1; margin
 /* Google's badge image has a transparent margin of its own; the visible badge matches the App Store one. */
 .playstore { display: inline-flex; align-items: center; margin: -10px -9px; }
 .playstore img { height: 70px; width: auto; display: block; }
+.testnote { font-size: .9rem; color: var(--muted); margin: 12px 0 0; max-width: 46ch; }
+.testnote a { color: inherit; }
 .facts { display: flex; gap: 26px; flex-wrap: wrap; margin-top: 30px; }
 .facts div { display: flex; flex-direction: column; }
 .facts b { font: 500 1.6rem var(--mono); line-height: 1.1; }
@@ -122,6 +124,7 @@ footer { border-top: 1px solid var(--panel-line); padding: 22px 0 32px; color: v
         <a class="appstore" id="appStore" hidden rel="noopener"><img alt="Download on the App Store" width="150" height="50"></a>
         <a class="playstore" id="playStore" hidden rel="noopener"><img alt="Get it on Google Play" width="181" height="70"></a>
       </div>
+      <p class="testnote" id="testNote" hidden></p>
       <div class="facts" id="facts"></div>
     </div>
     <div class="demo" id="demo" role="img" data-i18n-aria="aria.demo"></div>
@@ -271,27 +274,37 @@ async function boards() {
     fill('lbCampaign', c, x => `★${x.stars}`);
     $('lbSub').textContent = t('home.stats', { players: s.players, playersWord: P.players(s.players) }) + ' ' + (!s.dailyToday ? t('home.statsNone')
       : s.dailyToday === 1 ? t('home.statsOne') : t('home.statsMany', { n: s.dailyToday, playersWord: P.players(s.dailyToday) }));
-    $('facts').insertAdjacentHTML('beforeend', `<div><b>${s.players}</b><small>${esc(t('home.factPlayers'))}</small></div>`
+    $('facts').insertAdjacentHTML('beforeend', `<div><b>${s.played ?? s.players}</b><small>${esc(t('home.factPlayers'))}</small></div>`
       + `<div class="online"><b><span class="dot"></span><span id="onlineN">${s.online || 0}</span></b><small>${esc(t('home.factOnline'))}</small></div>`);
     setInterval(async () => { try { $('onlineN').textContent = (await get('/api/stats')).online || 0; } catch (e) {} }, 60e3);
   } catch (err) { off(t('home.lbDown')); }
 }
 ['lbDaily', 'lbEndless', 'lbCampaign'].forEach(id => { $(id).innerHTML = `<li class="empty">${esc(t('home.loading'))}</li>`; });
 boards();
-// App Store badge (official artwork from Apple's marketing tools) once the app is live, not inside the app.
-if (window.TOPPLE_PLAY_LIVE && !TOPPLE_IN_APP) {
-  const hl = { hr: 'hr', en: 'en', it: 'it', de: 'de' }[ToppleI18n.lang] || 'en';
+// Store badges: the official, unaltered artwork from Apple and Google, served from our own site
+// (img/badges/, one per language) because Chrome did not load Apple's badge from its own server.
+const badgeLang = ['hr', 'en', 'it', 'de'].includes(ToppleI18n.lang) ? ToppleI18n.lang : 'en';
+const test = window.TOPPLE_ANDROID_TEST || {};
+const playTest = !window.TOPPLE_PLAY_LIVE && !!test.optin;
+if ((window.TOPPLE_PLAY_LIVE || playTest) && !TOPPLE_IN_APP) {
   const a = $('playStore');
-  a.href = `https://play.google.com/store/apps/details?id=software.rdd.topple&hl=${hl}`;
-  a.querySelector('img').src = `https://play.google.com/intl/en_us/badges/static/images/badges/${hl}_badge_web_generic.png`;
-  a.querySelector('img').alt = 'Google Play';
+  // While the app is in Google Play's closed test, the badge opens the test's opt-in page; Google lets
+  // in only members of the tester group, so the note below says to join it first.
+  a.href = playTest ? test.optin : `https://play.google.com/store/apps/details?id=software.rdd.topple&hl=${badgeLang}`;
+  a.querySelector('img').src = `img/badges/google-play-${badgeLang}.png`;
+  a.querySelector('img').alt = t('home.playAlt');
   a.hidden = false;
+  if (playTest) {
+    const join = test.join || 'mailto:info@rdd.software';
+    $('testNote').innerHTML = esc(t('home.playTest')).replace('{group}', `<a href="${esc(join)}" rel="noopener">${esc(t('home.playGroup'))}</a>`);
+    $('testNote').hidden = false;
+  }
 }
 if (window.TOPPLE_IOS_APP_ID && !TOPPLE_IN_APP) {
-  const loc = { hr: 'hr-hr', en: 'en-us', it: 'it-it', de: 'de-de' }[ToppleI18n.lang] || 'en-us';
   const a = $('appStore');
   a.href = 'https://apps.apple.com/app/id' + window.TOPPLE_IOS_APP_ID;
-  a.querySelector('img').src = `https://tools.applemarketingtools.com/api/badges/download-on-the-app-store/black/${loc}?size=250x83`;
+  a.querySelector('img').src = `img/badges/app-store-${badgeLang}.svg`;
+  a.querySelector('img').alt = t('home.appStoreAlt');
   a.hidden = false;
 }
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
